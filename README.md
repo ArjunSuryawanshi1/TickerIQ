@@ -1,0 +1,21 @@
+# TickerIQ
+
+A daily ticker-symbol quiz with 10 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Practice retries leave the recorded score unchanged.
+
+## Run locally
+
+Use Python 3.9+ with time zone data and curl. From the project directory, run `python3 server.py`. On macOS you can also double-click `Start Quiz.command`.
+
+Open [TickerIQ](http://localhost:8765/) in your browser. For phone access, connect to the same Wi-Fi and use the computer's LAN IP address on port 8765. The server listens on all interfaces and shares progress across devices without authentication. Use it on a trusted network.
+
+The daily round changes at midnight Eastern. Scores are stored locally in `progress.json` and excluded from Git.
+
+## Data and audio
+
+The quiz uses a December 15, 2026 [CompaniesMarketCap](https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/) snapshot. [Stock Analysis](https://stockanalysis.com/) supplies prices and trailing P/E when available. Quotes may be delayed.
+
+The included letter recordings were generated with Kokoro af_heart. No model download is needed to play. The optional voice_assets.py generator uses local ONNX assets, NumPy and ONNX Runtime. Space Grotesk is bundled under the SIL Open Font License in dist/OFL.txt.
+
+## Tests
+
+Run `python3 -m unittest test_answers test_review` and `node test_voice.js`.

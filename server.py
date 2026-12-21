@@ -1,0 +1,253 @@
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+from pathlib import Path
+from datetime import datetime,date
+from zoneinfo import ZoneInfo
+import json, random, re, subprocess, html, threading, unicodedata, os
+os.chdir(Path(__file__).resolve().parent)
+stocks=json.loads(Path('stocks.json').read_text())
+lock=threading.Lock()
+save=Path('progress.json')
+history=json.loads(save.read_text()) if save.exists() else {}
+def today():return datetime.now(ZoneInfo("America/New_York")).date()
+DAILY_SIZE=10
+def deck(day):
+    # Account for the extra stocks already played in longer legacy quizzes.
+    extra=sum(max(0,len(rows)-DAILY_SIZE) for key,rows in history.items() if key<str(day))
+    offset=(day-date(2026,12,15)).days*DAILY_SIZE+extra
+    cycle,index=divmod(offset,len(stocks))
+    a=list(stocks)
+    random.Random('TickerIQ'+str(cycle)).shuffle(a)
+    if cycle==0:
+        a.remove('CMG');a.insert(0,'CMG')
+    return a[index:index+DAILY_SIZE]
+def normal(s):
+    s=unicodedata.normalize('NFKD',s).lower().replace('&',' and ')
+    s=re.sub(r'^the |(?:\b(?:incorporated|inc|corporation|corp|company|co|ltd|plc|llc|holdings|group|limited)\b[., ]*)+$','',s)
+    return re.sub('[^a-z0-9]','',s)
+aliases={'CMG':['Chipotle'],'JPM':['JP Morgan','Chase'],'AMD':['Advanced Micro Devices'],'META':['Meta'],'BRK-B':['Berkshire'],'KO':['Coke'],'MSFT':['Microsoft'],'NVDA':['Nvidia'],'DIS':['Disney'],'GE':['GE Aerospace'],'IBM':['International Business Machines'],'BAC':['BofA'],'JNJ':['J&J'],'MCD':['McDonalds'],'PG':['P&G'],'CAT':['Caterpillar'],'GOOG':['Google'],'NFLX':['Netflix'],'SBUX':['Starbucks']}
+aliases.update({'ABNB':['Air B and B'],'PPG':['PPG'],'HSIC':['Schein','Henry Shine'],
+                'AIT':['Applied Industrial Tech'],'CRS':['Carpenter Tech'],
+                'ANET':['Arista'],'BLDR':['Builders First Source']})
+
+def name_forms(name):
+    # Keep whole words for short answers, so a fragment cannot pass by itself.
+    forms={normal(name)}
+    words=name.split()
+    for i in range(1,len(words)):
+        short=normal(' '.join(words[:i]))
+        if len(short)>=5:
+            forms.add(short)
+    return forms-{''}
+
+def company_forms(t):
+    name=stocks[t][0]
+    names=[name,*re.split('[()]',name),*aliases.get(t,[])]
+    return set().union(*(name_forms(n) for n in names))
+
+forms={t:company_forms(t) for t in stocks}
+owners={}
+for symbol,choices in forms.items():
+    for choice in choices:
+        owners.setdefault(choice,set()).add(symbol)
+
+def close_spelling(a,b):
+    # Adjacent swapped letters count as one edit, as do insertions and deletions.
+    if min(len(a),len(b))<4:return False
+    limit=min(4,max(len(a),len(b))//4)
+    if abs(len(a)-len(b))>limit:return False
+    previous=list(range(len(b)+1))
+    older=None
+    for i,x in enumerate(a,1):
+        row=[i]
+        for j,y in enumerate(b,1):
+            cost=min(previous[j]+1,row[j-1]+1,previous[j-1]+(x!=y))
+            if i>1 and j>1 and x==b[j-2] and a[i-2]==y:
+                cost=min(cost,older[j-2]+1)
+            row.append(cost)
+        if min(row)>limit:return False
+        older,previous=previous,row
+    return previous[-1]<=limit
+
+def match(t,guess,full=''):
+    g=normal(guess.strip())
+    if not g:return False
+    if g==normal(stocks[t][0]) or (full and g==normal(full)):return True
+    if g in owners:return owners[g]=={t}
+    choices=forms[t] | name_forms(full)
+    return any(len(owners.get(key,()))<=1 and (g==key or close_spelling(g,key))
+               for key in choices)
+quotes={}
+def quote(t):
+    key=(today(),t)
+    if key in quotes:return quotes[key]
+    url='https://stockanalysis.com/stocks/'+t.lower().replace('-','.')+'/'
+    q=dict(price=stocks[t][1],pe='Unavailable',asof='Dec 15, 2026 · CompaniesMarketCap',full='')
+    try:
+        s=subprocess.check_output(['curl','-fsSL','--max-time','6',url],text=True)
+        full=html.unescape(re.search(r'<h1[^>]*>(.*?) \('+re.escape(t.replace('-','.'))+r'\)</h1>',s)[1])
+        price=re.search(r'<div class="text-4xl font-bold[^"]*">([\d,.]+)</div>',s)[1]
+        stamp=re.search(r'(?:At close:|Last trade:|As of)\s*</span>\s*([^<]+)',s)
+        pe=re.search(r'>PE Ratio</td><td[^>]*>([^<]+)',s)[1]
+        q=dict(price=price,pe=pe,asof=(stamp[1] if stamp else 'Retrieved '+str(today()))+' · Stock Analysis',full=full)
+        quotes[key]=q
+    except Exception as e: print(t,e,flush=True)
+    return q
+def pending_records(day):
+    return [row for row in history.get(str(day),[])[:DAILY_SIZE] if not row['ok']]
+
+def state(day):
+    rows=history.get(str(day),[])
+    items=[r for r in rows[:DAILY_SIZE] if not r.get('attempt')]
+    pending=pending_records(day)
+    queue=sorted(pending,key=lambda r:r.get('order',0))
+    current=deck(day)[len(items)] if len(items)<DAILY_SIZE else (queue[0]['ticker'] if queue else None)
+    misses=max((r.get('misses',0) for r in pending if r['ticker']==current
+                and r.get('missDay')==str(day)),default=0)
+    phase='daily' if len(items)<DAILY_SIZE else 'review'
+    final=[]
+    if current is None:
+        order=items.copy()
+        random.Random('final-'+str(day)).shuffle(order)
+        final=[dict(row['final'],ok=row['final']['ok'] and not row['final']['misses']) for row in order if 'final' in row]
+        phase='complete' if len(final)==DAILY_SIZE else 'final'
+        if phase=='final':
+            active=order[len(final)]
+            current=active['ticker']
+            misses=0
+    recap=[]
+    if len(items)>=DAILY_SIZE:
+        for row in items:
+            t=row['ticker']
+            if row['ok'] and not row.get('missed') and not row.get('skipped'):
+                continue
+            recap.append(dict(ticker=t,name=stocks[t][0],solved=row['ok'],
+                              skipped=row.get('skipped',False),missed=row.get('missed',False) or row.get('attempt',False)))
+    return dict(day=str(day),phase=phase,final=final,size=DAILY_SIZE,deferred=0,items=items,reviewed=[],ticker=current,misses=misses,recap=recap,
+                remaining=len({r['ticker'] for r in pending}),carry=0,
+                days=len(history),total=sum(map(len,history.values())),
+                right=sum(r['ok'] for a in history.values() for r in a))
+
+def persist():
+    tmp=save.with_suffix('.tmp')
+    tmp.write_text(json.dumps(history))
+    tmp.replace(save)
+
+def record_answer(day,t,name,ok,q,wrong=False):
+    items=history.setdefault(str(day),[])
+    if state(day)['phase']=='final':
+        row=next(r for r in items[:DAILY_SIZE] if r['ticker']==t)
+        count=int(not ok)
+        row.pop('finalMisses',None)
+        row['final']=dict(ticker=t,name=name,ok=ok,misses=count)
+        persist()
+        return dict(**state(day),answer=dict(ticker=t,name=name,ok=ok,isFinal=True,**q))
+    review=sum(not r.get('attempt') for r in items)>=DAILY_SIZE
+    pending=pending_records(day)
+    matches=[r for r in pending if r['ticker']==t]
+    previous=next((r for r in items if r['ticker']==t),None)
+    if wrong:
+        if not review and previous is None:
+            previous=dict(ticker=t,ok=False,attempt=True)
+            items.append(previous)
+        target=matches[0] if review else previous
+        target['missed']=True
+        count=1+(target.get('misses',0) if target.get('missDay')==str(day) else 0)
+        if count<3:
+            target.update(misses=count,missDay=str(day))
+            persist()
+            return dict(wrong=True,misses=count)
+        # The third miss reveals the quote and queues this ticker for review.
+    record=dict(ticker=t,name=name,ok=ok,**q)
+    if review:
+        record['order']=1+max((r.get('order',0) for r in pending),default=0)
+    elif previous is None:
+        items.append(record.copy())
+    if ok:
+        record['solvedOn']=str(day)
+    for row in matches:
+        if ok or review or row is previous:
+            row.pop('attempt',None)
+            row.pop('misses',None)
+            row.pop('missDay',None)
+            if ok:row.pop('finalRetry',None)
+            row.update(record)
+    persist()
+    return dict(**state(day),answer=record)
+
+import io,wave
+from functools import lru_cache
+
+@lru_cache(maxsize=28)
+def letter_pcm(c):
+    with wave.open(str(Path('letters')/(c+'.wav')),'rb') as src:
+        return src.readframes(src.getnframes())
+
+def ticker_audio(symbol):
+    # Isolate each sound so its neighbors cannot alter its pronunciation.
+    silence=lambda ms: bytes(48*ms)
+    data=io.BytesIO()
+    with wave.open(data,'wb') as out:
+        out.setparams((1,2,24000,0,'NONE','NONE'))
+        out.writeframes(silence(70)+silence(155).join(letter_pcm(c) for c in symbol)+silence(95))
+    return data.getvalue()
+
+class Handler(BaseHTTPRequestHandler):
+    def reply(self,data,ctype='application/json',status=200):
+        if not isinstance(data,bytes):data=json.dumps(data).encode()
+        self.send_response(status);self.send_header('Content-Type',ctype);self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
+    def do_GET(self):
+        if self.path.startswith(('/speech/','/speech-v2/','/speech-v3/','/speech-v4/','/speech-v5/')) and self.path.endswith('.wav'):
+            symbol=self.path.rsplit('/',1)[1][:-4]
+            if symbol not in stocks:return self.send_error(404)
+            try:data=ticker_audio(symbol)
+            except Exception as exc:
+                print(exc,flush=True)
+                return self.send_error(503)
+            size=len(data)
+            requested=re.fullmatch(r'bytes=(\d+)-(\d*)',self.headers.get('Range',''))
+            start,end=0,size-1
+            if requested:
+                start=int(requested[1])
+                end=min(end,int(requested[2] or end))
+                if start>end:return self.send_error(416)
+            self.send_response(206 if requested else 200)
+            if requested:self.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+            self.send_header('Accept-Ranges','bytes')
+            self.send_header('Content-Type','audio/wav')
+            self.send_header('Cache-Control','public, max-age=86400')
+            self.send_header('Content-Length',str(end-start+1))
+            self.end_headers()
+            self.wfile.write(data[start:end+1])
+            return
+        if self.path=='/api/state':
+            with lock:self.reply(state(today()))
+        elif self.path in ['/','/space.ttf','/app.js','/voice.js','/style.css']:
+            self.reply(Path('dist'+('/index.html' if self.path=='/' else self.path)).read_bytes(),{'/':'text/html; charset=utf-8','/space.ttf':'font/ttf','/app.js':'text/javascript','/voice.js':'text/javascript','/style.css':'text/css'}[self.path])
+        else:self.send_error(404)
+    def do_POST(self):
+        if self.path!='/api/answer' or self.headers.get('Content-Type')!='application/json':return self.send_error(400)
+        try:
+            b=json.loads(self.rfile.read(min(2048,int(self.headers['Content-Length']))))
+            t=b['ticker'];action=b['action'];guess=str(b.get('guess','')).strip()
+            if action not in ('hint','guess') or (action=='guess' and not guess):return self.send_error(400)
+        except Exception:return self.send_error(400)
+        day=today()
+        with lock:
+            current=state(day)
+            practice=b.get('practice') is True
+            if practice:
+                if current['phase']!='complete' or t not in {row['ticker'] for row in current['items']}:
+                    return self.reply(dict(stale=True))
+            elif current['ticker']!=t:return self.reply(dict(stale=True))
+        name=stocks[t][0]
+        if action=='hint':return self.reply(dict(hint=' '.join(w[0]+'•'*(len(w)-1) for w in name.split(' (')[0].split())))
+        if practice:
+            row=next(row for row in current['items'] if row['ticker']==t)
+            ok=match(t,guess,row.get('full',''))
+            return self.reply(dict(answer=dict(row,ok=ok,isFinal=True)))
+        q=quote(t)
+        ok=action=='guess' and match(t,guess,q.get('full',''))
+        with lock:
+            if day!=today() or state(day)['ticker']!=t:return self.reply(dict(stale=True))
+            self.reply(record_answer(day,t,name,ok,q,wrong=not ok and action=='guess'))
+if __name__=='__main__':ThreadingHTTPServer(('0.0.0.0',8765),Handler).serve_forever()

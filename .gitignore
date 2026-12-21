@@ -1,0 +1,9 @@
+progress.*
+__pycache__/
+*.log
+.voice/
+dist/speech/
+.DS_Store
+/.env*
+/*.wav
+/*.zip

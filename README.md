@@ -25,3 +25,5 @@ Run `python3 -m unittest test_answers test_review` and `node test_voice.js`.
 [Play TickerIQ](https://arjunsuryawanshi1.github.io/TickerIQ/). The browser saves scores locally on each device. The 100 daily sets rotate at midnight in New York. Quotes are dated snapshots. If a quote is unavailable the quiz shows the original catalog price and marks P/E unavailable.
 
 Build with `python3 build_pages.py public` and run `node test_pages.cjs` to check the browser quiz. Only publish the generated assets in public.
+
+GitHub Actions rebuilds the site at 02:37 UTC each day and on pushes to main. The workflow can also be run manually from the Actions tab.

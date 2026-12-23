@@ -84,8 +84,9 @@ def quote(t):
     q=dict(price=stocks[t][1],pe='Unavailable',asof='Dec 15, 2026 · CompaniesMarketCap',full='')
     try:
         s=subprocess.check_output(['curl','-fsSL','--max-time','6',url],text=True)
+        s=re.sub(r"<!--.*?-->","",s,flags=re.S)
         full=html.unescape(re.search(r'<h1[^>]*>(.*?) \('+re.escape(t.replace('-','.'))+r'\)</h1>',s)[1])
-        price=re.search(r'<div class="text-4xl font-bold[^"]*">([\d,.]+)</div>',s)[1]
+        price=re.search(r'<div [^>]*class="text-4xl font-bold[^"]*">([\d,.]+)</div>',s)[1]
         stamp=re.search(r'(?:At close:|Last trade:|As of)\s*</span>\s*([^<]+)',s)
         pe=re.search(r'>PE Ratio</td><td[^>]*>([^<]+)',s)[1]
         q=dict(price=price,pe=pe,asof=(stamp[1] if stamp else 'Retrieved '+str(today()))+' · Stock Analysis',full=full)

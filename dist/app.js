@@ -37,7 +37,7 @@ const dialog=$('dialog')
 function modal(title,body){$('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to repeat the letters. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Hint shows initials and word lengths. Finish all 10 stocks to see a recap of missed guesses and earlier skips. Review only the tickers you missed today. Then take one final check of today’s 10 in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Each day starts fresh.</p><p>10 new stocks arrive at midnight Eastern. Progress is shared across devices on this server. The full set repeats after 100 days.</p>')
+$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to repeat the letters. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Hint shows initials and word lengths. Finish all 10 stocks to see a recap of missed guesses and earlier skips. Review only the tickers you missed today. Then take one final check of today’s 10 in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Each day starts fresh.</p><p>10 new stocks arrive at midnight Eastern. '+(window.pagesQuiz?'Progress is saved in this browser.':'Progress is shared across devices on this server.')+' The full set repeats after 100 days.</p>')
 $('#source').onclick=()=>modal('Market data','<p>This quiz uses a December 15, 2026 snapshot of 1,000 U.S. stocks ranked by market cap from <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/" target="_blank">CompaniesMarketCap</a>. It follows the WSJ ranking method. The newspaper’s exact list was unavailable.</p><p>Prices in USD and trailing P/E come from <a href="https://stockanalysis.com/" target="_blank">Stock Analysis</a> and may be delayed. If a quote is unavailable, the quiz uses the snapshot price. A missing P/E can also indicate negative earnings.</p>')
 const nums=(...pairs)=>'<div class="numbers">'+pairs.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
 function stats(){if(!state)return
@@ -166,12 +166,13 @@ function render(reveal=false){
  r.querySelector('button').onclick=()=>{render();if(!$('#play').hidden)$('#answer').focus({preventScroll:true})}
  r.querySelector('button').focus({preventScroll:true})
  }}
-async function init(){try{reviewing=false;quizMode=null;state=await (await fetch('/api/state')).json();render()}catch{$('#feedback').textContent='Server unavailable. Reload to reconnect.'}}
+async function init(){try{reviewing=false;quizMode=null;state=window.pagesQuiz?await pagesQuiz.load():await (await fetch('/api/state')).json();render()}catch{modal('Quiz unavailable','<p>Check your connection and browser storage, then reload the page.</p>')}}
 async function submit(action){
  if(busy||!state?.ticker)return
  busy=true;tone(360);$('#feedback').textContent=action==='guess'?'Checking…':''
  try{
- const data=await(await fetch('/api/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,practice:!!state.practice,ticker:state.ticker,guess:$('#answer').value})})).json()
+ const request={action,practice:!!state.practice,ticker:state.ticker,guess:$('#answer').value}
+ const data=window.pagesQuiz?pagesQuiz.answer(request):await(await fetch('/api/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)})).json()
  if(data.stale)return await init()
  if(data.hint||data.wrong){$('#feedback').textContent=data.hint||tries(data.misses);$('#answer').focus();if(data.wrong)$('#answer').select()}
  else{

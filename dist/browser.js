@@ -3,19 +3,26 @@ window.pagesQuiz=(()=>{
  const key='tickerIQ-v1'
  const day=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
  const get=()=>JSON.parse(localStorage.getItem(key)||'{}')
- let catalog,decks,quotes,owners=new Map()
+ let catalog,pools,quotes,owners=new Map()
  const read=async path=>{
   const response=await fetch(path,{cache:'no-cache'})
   if(!response.ok)throw Error(path)
   return response.json()
  }
  async function load(){
-  ;[catalog,decks,quotes]=await Promise.all([read('catalog.json'),read('decks.json'),read('quotes.json').catch(()=>({}))])
+  ;[catalog,pools,quotes]=await Promise.all([read('catalog.json'),read('pools.json'),read('quotes.json').catch(()=>({}))])
   for(const [t,[,,forms]] of Object.entries(catalog))for(const name of forms){
    if(!owners.has(name))owners.set(name,new Set())
    owners.get(name).add(t)
   }
-  return snapshot(get())
+  // Preserve earlier results if the upgrade arrives during a mixed quiz.
+  const h=get(),date=day()
+  if(h[date]&&!h[date].focused){
+   h[date+'-legacy']=h[date]
+   delete h[date]
+   localStorage.setItem(key,JSON.stringify(h))
+  }
+  return snapshot(h)
  }
  function normal(value){
   return value.trim().normalize('NFKD').toLowerCase().replace(/&/g,' and ')
@@ -44,15 +51,24 @@ window.pagesQuiz=(()=>{
   return [...forms,full].some(k=>(owners.get(k)?.size||0)<=1&&near(g,k))
  }
  function snapshot(history){
-  const date=day(),index=Math.floor((Date.parse(date)-Date.UTC(2026,11,14))/86400000)
-  const deck=decks[((index%100)+100)%100]
+  const date=day(),known=new Set(),seen=new Map()
+  for(const d of Object.keys(history).sort()){
+   if(d>=date&&d!==date+'-legacy')continue
+   for(const r of history[d].items)seen.set(r.ticker,d)
+   for(const r of history[d].final)if(r.ok&&catalog[r.ticker])known.add(r.ticker)
+  }
+  const second=pools[0].every(t=>known.has(t))
+  const deck=[...pools[Number(second)]].sort((a,b)=>Number(known.has(a))-Number(known.has(b))||
+    (seen.get(a)||'').localeCompare(seen.get(b)||'')).slice(0,10)
   const round=history[date]||{items:[],final:[],misses:0}
+  for(const r of round.final)if(r.ok&&catalog[r.ticker])known.add(r.ticker)
+  const spCount=pools[0].filter(t=>known.has(t)).length
   const {items,final,misses}=round
   const pending=items.filter(x=>!x.ok).sort((a,b)=>a.order-b.order)
   const phase=items.length<10?'daily':pending.length?'review':final.length<10?'final':'complete'
   const ticker=phase==='daily'?deck[items.length]:phase==='review'?pending[0].ticker:phase==='final'?round.order[final.length]:null
-  return {day:date,phase,ticker,size:10,items,final,misses,remaining:pending.length,
-   recap:items.filter(x=>x.missed).map(x=>({...x,solved:x.ok})),days:Object.keys(history).length,
+  return {mastery:known.size,spCount,second,day:date,phase,ticker,size:10,items,final,misses,remaining:pending.length,
+   recap:items.filter(x=>x.missed).map(x=>({...x,solved:x.ok})),days:new Set(Object.keys(history).map(d=>d.slice(0,10))).size,
    right:Object.values(history).reduce((n,d)=>n+d.items.filter(r=>r.ok).length,0)}
  }
  function answer({action,practice,ticker:t,guess}){
@@ -61,9 +77,9 @@ window.pagesQuiz=(()=>{
   const [name,price]=catalog[t]
   if(action==='hint')return {hint:name.split(' (')[0].split(/\s+/).map(w=>w[0]+'•'.repeat(w.length-1)).join(' ')}
   const ok=match(t,guess),isFinal=practice||s.phase==='final'
-  const record={ticker:t,name,ok,isFinal,price,pe:'Unavailable',asof:'Dec 15, 2026 · CompaniesMarketCap',...quotes[t]}
+  const record={ticker:t,name,ok,isFinal,price,pe:'Unavailable',asof:'Catalog snapshot',...quotes[t]}
   if(practice)return {answer:record}
-  const d=h[s.day]??={items:[],final:[],misses:0}
+  const d=h[s.day]??={focused:true,items:[],final:[],misses:0}
   if(isFinal)d.final.push(record)
   else{
    if(!ok&&++d.misses<3){

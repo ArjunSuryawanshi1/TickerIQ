@@ -36,18 +36,18 @@ class Review(unittest.TestCase):
                 return server.record_answer(day,t,server.stocks[t][0],ok,dict(price='12',pe='20'),wrong=not ok)
             for phase in ('daily','review'):
                 for n in (1,2):
-                    self.assertEqual(guess('CMG'),dict(wrong=True,misses=n))
+                    self.assertEqual(guess(server.pools[0][0]),dict(wrong=True,misses=n))
                     server.history=json.loads(server.save.read_text())
                     self.assertEqual(server.state(day)['misses'],n)
-                result=guess('CMG')
+                result=guess(server.pools[0][0])
                 self.assertFalse(result['answer']['ok'])
                 self.assertEqual(result['answer']['pe'],'20')
                 self.assertEqual(result['remaining'],1)
                 self.assertEqual(result['misses'],0)
                 if phase=='daily':
                     for ticker in server.deck(day)[1:]:guess(ticker,True)
-            self.assertEqual(guess('CMG')['misses'],1)
-            self.assertEqual(guess('CMG',True)['remaining'],0)
+            self.assertEqual(guess(server.pools[0][0])['misses'],1)
+            self.assertEqual(guess(server.pools[0][0],True)['remaining'],0)
 
     def test_recap_after_ten(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(server,'history',{}), patch.object(server,'save',Path(tmp)/'progress.json'):
@@ -61,17 +61,16 @@ class Review(unittest.TestCase):
                         result=server.record_answer(day,t,server.stocks[t][0],False,{},wrong=True)
                 else:
                     result=server.record_answer(day,t,server.stocks[t][0],True,{})
-            self.assertEqual([(r['ticker'],r['solved']) for r in result['recap']],[('CMG',True),('CVS',False)])
-            self.assertEqual(result['ticker'],'CVS')
+            self.assertEqual([(r['ticker'],r['solved']) for r in result['recap']],[(server.pools[0][0],True),(server.pools[0][1],False)])
+            self.assertEqual(result['ticker'],server.pools[0][1])
 
     def test_ten_new_stocks_after_legacy_quiz(self):
         start=date(2026,12,15)
         with patch.object(server,'history',{}):
-            decks=[server.deck(start+timedelta(days=i)) for i in range(100)]
-            self.assertTrue(all(len(d)==10 for d in decks))
-            self.assertEqual(len(set().union(*decks)),1000)
-            server.history[str(start)]=[dict(ticker=t,ok=True) for t in decks[0]+decks[1]]
-            self.assertEqual(server.deck(start+timedelta(days=1)),decks[2])
+            first=server.deck(start)
+            server.history[str(start)]=[dict(ticker=t,ok=True) for t in server.pools[0][:20]]
+            self.assertEqual(first,server.pools[0][:10])
+            self.assertEqual(server.deck(start+timedelta(days=1)),server.pools[0][20:30])
             for row in server.history[str(start)][10:]:row['ok']=False
             today=server.state(start)
             self.assertEqual(today['size'],10)
@@ -105,3 +104,16 @@ class Review(unittest.TestCase):
             self.assertIsNone(result['ticker'])
             self.assertEqual(sum(row['ok'] for row in result['final']),9)
             self.assertEqual(server.state(day+timedelta(days=1))['remaining'],0)
+
+    def test_mastery_gate(self):
+        day=date(2026,12,26)
+        sp,other=server.pools
+        rows=[dict(ticker=t,ok=True,final=dict(ok=True,misses=0)) for t in sp[:-1]+[sp[0],other[0]]]
+        with patch.object(server,'history',{'2026-12-20':rows}):
+            self.assertEqual(server.state(day)['mastery'],500)
+            self.assertEqual(server.state(day)['spCount'],499)
+            self.assertTrue(set(server.deck(day))<=set(sp))
+            self.assertEqual(server.deck(day)[0],sp[-1])
+            rows.append(dict(ticker=sp[-1],ok=True,final=dict(ok=True,misses=0)))
+            self.assertTrue(set(server.deck(day))<=set(other))
+            self.assertNotIn(other[0],server.deck(day))

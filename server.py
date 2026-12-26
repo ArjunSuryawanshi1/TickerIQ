@@ -10,16 +10,21 @@ save=Path('progress.json')
 history=json.loads(save.read_text()) if save.exists() else {}
 def today():return datetime.now(ZoneInfo("America/New_York")).date()
 DAILY_SIZE=10
+pools=json.loads(Path('pools.json').read_text())
+sp500=set(pools[0])
+assert len(sp500)==len(set(pools[1]))==500 and sp500.union(pools[1])==stocks.keys()
+
+def mastered(before=None):
+    return {r['ticker'] for d,rows in history.items() if before is None or d<str(before)
+            for r in rows if r['ticker'] in stocks and r.get('final',{}).get('ok')
+            and not r['final'].get('misses')}
+
 def deck(day):
-    # Account for the extra stocks already played in longer legacy quizzes.
-    extra=sum(max(0,len(rows)-DAILY_SIZE) for key,rows in history.items() if key<str(day))
-    offset=(day-date(2026,12,15)).days*DAILY_SIZE+extra
-    cycle,index=divmod(offset,len(stocks))
-    a=list(stocks)
-    random.Random('TickerIQ'+str(cycle)).shuffle(a)
-    if cycle==0:
-        a.remove('CMG');a.insert(0,'CMG')
-    return a[index:index+DAILY_SIZE]
+    known=mastered(day)
+    pool=pools[int(sp500<=known)]
+    seen={r['ticker']:d for d in sorted(history) if d<str(day) for r in history[d]}
+    return sorted(pool,key=lambda t:(t in known,seen.get(t,'')))[:DAILY_SIZE]
+
 def normal(s):
     s=unicodedata.normalize('NFKD',s).lower().replace('&',' and ')
     s=re.sub(r'^the |(?:\b(?:incorporated|inc|corporation|corp|company|co|ltd|plc|llc|holdings|group|limited)\b[., ]*)+$','',s)
@@ -81,7 +86,7 @@ def quote(t):
     key=(today(),t)
     if key in quotes:return quotes[key]
     url='https://stockanalysis.com/stocks/'+t.lower().replace('-','.')+'/'
-    q=dict(price=stocks[t][1],pe='Unavailable',asof='Dec 15, 2026 · CompaniesMarketCap',full='')
+    q=dict(price=stocks[t][1],pe='Unavailable',asof='Catalog snapshot',full='')
     try:
         s=subprocess.check_output(['curl','-fsSL','--max-time','6',url],text=True)
         s=re.sub(r"<!--.*?-->","",s,flags=re.S)
@@ -123,7 +128,9 @@ def state(day):
                 continue
             recap.append(dict(ticker=t,name=stocks[t][0],solved=row['ok'],
                               skipped=row.get('skipped',False),missed=row.get('missed',False) or row.get('attempt',False)))
-    return dict(day=str(day),phase=phase,final=final,size=DAILY_SIZE,deferred=0,items=items,reviewed=[],ticker=current,misses=misses,recap=recap,
+    known=mastered()
+    return dict(mastery=len(known),spCount=len(known & sp500),second=sp500<=mastered(day),
+                day=str(day),phase=phase,final=final,size=DAILY_SIZE,deferred=0,items=items,reviewed=[],ticker=current,misses=misses,recap=recap,
                 remaining=len({r['ticker'] for r in pending}),carry=0,
                 days=len(history),total=sum(map(len,history.values())),
                 right=sum(r['ok'] for a in history.values() for r in a))

@@ -3883,120 +3883,120 @@
   "F.N.B. Corporation",
   "14.79"
  ],
- "MTDR": [
-  "Matador Resources",
-  "41.91"
- ],
- "SPHR": [
-  "Sphere Entertainment",
-  "142.89"
- ],
- "BLDR": [
-  "Builders FirstSource",
-  "47.95"
- ],
- "VSEC": [
-  "VSE Corporation",
-  "183.47"
- ],
- "EXP": [
-  "Eagle Materials",
-  "168.93"
- ],
- "HGTY": [
-  "Hagerty",
-  "15.12"
- ],
- "ST": [
-  "Sensata Technologies",
-  "35.19"
- ],
- "WAY": [
-  "Waystar",
-  "26.62"
- ],
- "VKTX": [
-  "Viking Therapeutics",
-  "40.13"
- ],
- "CHH": [
-  "Choice Hotels International",
-  "114.85"
- ],
- "IRDM": [
-  "Iridium Communications",
-  "48.09"
- ],
- "KVYO": [
-  "Klaviyo",
-  "18.10"
- ],
- "PJT": [
-  "PJT Partners",
-  "129.23"
- ],
- "DY": [
-  "Dycom Industries",
-  "170.53"
- ],
- "FINN": [
-  "First National of Nebraska",
-  "18,800"
- ],
- "RELY": [
-  "Remitly",
-  "23.72"
- ],
- "RDNT": [
-  "RadNet",
-  "64.44"
- ],
- "BCO": [
-  "Brink's",
-  "123.20"
- ],
- "STEP": [
-  "StepStone Group",
-  "39.38"
- ],
- "PTCT": [
-  "PTC Therapeutics",
-  "60.62"
- ],
- "DOCS": [
-  "Doximity",
-  "28.33"
- ],
  "SKY": [
   "Champion Homes",
   "93.86"
  ],
- "RUSHA": [
-  "Rush Enterprises",
-  "43.42"
+ "ACGL": [
+  "Arch Capital Group",
+  "103.32"
  ],
- "ALH": [
-  "Alliance Laundry Holdings",
-  "25.84"
+ "ACN": [
+  "Accenture",
+  "225.76"
  ],
- "RLAY": [
-  "Relay Therapeutics",
-  "22.81"
+ "ALLE": [
+  "Allegion",
+  "182.76"
  ],
- "LPX": [
-  "Louisiana-Pacific",
-  "71.94"
+ "AMCR": [
+  "Amcor",
+  "41.39"
  ],
- "CVCO": [
-  "Cavco Industries",
-  "655.52"
+ "AON": [
+  "Aon plc",
+  "328.80"
  ],
- "REYN": [
-  "Reynolds Consumer Products",
-  "23.70"
+ "APTV": [
+  "Aptiv",
+  "37.58"
  ],
- "GBCI": [
-  "Glacier Bancorp",
-  "38.35"
+ "BF-B": [
+  "Brown-Forman",
+  "27.75"
+ ],
+ "CB": [
+  "Chubb Limited",
+  "362.98"
+ ],
+ "CRH": [
+  "CRH plc",
+  "88.50"
+ ],
+ "EG": [
+  "Everest Group",
+  "403.25"
+ ],
+ "ETN": [
+  "Eaton Corporation",
+  "335.28"
+ ],
+ "FLEX": [
+  "Flex Ltd.",
+  "85.31"
+ ],
+ "GRMN": [
+  "Garmin",
+  "285.71"
+ ],
+ "IR": [
+  "Ingersoll Rand",
+  "85.41"
+ ],
+ "JCI": [
+  "Johnson Controls",
+  "142.37"
+ ],
+ "LIN": [
+  "Linde plc",
+  "508.25"
+ ],
+ "LULU": [
+  "Lululemon Athletica",
+  "96.18"
+ ],
+ "MDT": [
+  "Medtronic",
+  "94.26"
+ ],
+ "NXPI": [
+  "NXP Semiconductors",
+  "267.52"
+ ],
+ "PNR": [
+  "Pentair",
+  "66.57"
+ ],
+ "ROIV": [
+  "Roivant Sciences",
+  "43.62"
+ ],
+ "STE": [
+  "Steris",
+  "252.40"
+ ],
+ "STX": [
+  "Seagate Technology",
+  "601.03"
+ ],
+ "SW": [
+  "Smurfit Westrock",
+  "39.17"
+ ],
+ "TEL": [
+  "TE Connectivity",
+  "220.36"
+ ],
+ "TT": [
+  "Trane Technologies",
+  "397.33"
+ ],
+ "WTW": [
+  "Willis Towers Watson",
+  "355.69"
+ ],
+ "BLDR": [
+  "Builders FirstSource",
+  "47.95"
  ]
 }

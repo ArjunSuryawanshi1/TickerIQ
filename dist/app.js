@@ -37,11 +37,11 @@ const dialog=$('dialog')
 function modal(title,body){$('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Hint shows initials and word lengths. Finish all 10 stocks to see a recap of missed guesses and earlier skips. Review only the tickers you missed today. Then take one final check of today’s 10 in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Each day starts fresh.</p><p>10 new stocks arrive at midnight Eastern. '+(window.pagesQuiz?'Progress is saved in this browser.':'Progress is shared across devices on this server.')+' The full set repeats after 100 days.</p>')
-$('#source').onclick=()=>modal('Market data','<p>This quiz uses a December 15, 2026 snapshot of 1,000 U.S. stocks ranked by market cap from <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/" target="_blank">CompaniesMarketCap</a>. It follows the WSJ ranking method. The newspaper’s exact list was unavailable.</p><p>Prices in USD and trailing P/E come from <a href="https://stockanalysis.com/" target="_blank">Stock Analysis</a> and may be delayed. If a quote is unavailable, the quiz uses the snapshot price. A missing P/E can also indicate negative earnings.</p>')
+$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Hint shows initials and word lengths. Finish all 10 stocks to see a recap of missed guesses and earlier skips. Review only the tickers you missed today. Then take one final check of today’s 10 in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Each day starts fresh.</p><p>Each correct one-try Final Check answer adds a stock to your mastered total once. Practice leaves your score unchanged. Master all 500 S&amp;P companies to unlock the next 500 the following day. New sets arrive at midnight Eastern. '+(window.pagesQuiz?'Progress is saved in this browser.':'Progress is shared across devices on this server.')+'</p>')
+$('#source').onclick=()=>modal('Market data','<p>The first 500 are S&amp;P 500 companies as of December 23, 2026, one ticker per company. The next 500 come from the original <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/">market cap list</a>.</p><p>Prices and trailing P/E are delayed snapshots from TradingView or Stock Analysis. Unavailable quotes use the catalog price.</p>')
 const nums=(...pairs)=>'<div class="numbers">'+pairs.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
 function stats(){if(!state)return
-modal('Your stats',nums(['Days played',state.days],['Solved',state.right],['To review',state.remaining])+'<p>Today’s answers</p>'+(state.items.length?'':'<p>Submit your first answer to start your review.</p>'))
+modal('Your stats',nums(['S&P 500',state.spCount+'/500'],['Next 500',state.mastery-state.spCount+'/500'])+'<p>'+state.mastery+' of 1,000 mastered · '+Number((state.mastery/10).toFixed(1))+'% · '+state.days+' days played</p><p>Pass a stock in Final Check to master it. Each stock counts once.</p>'+'<p>Today’s answers</p>'+(state.items.length?'':'<p>Submit your first answer to start your review.</p>'))
 for(const r of state.items){let line=document.createElement('div');line.className='review';line.innerHTML='<b></b><span></span>';line.firstChild.textContent=r.ticker;line.lastChild.textContent=r.name+(r.price?' · $'+r.price+' · P/E '+r.pe:'')+(r.ok?'':' · Retry');$('article').append(line)}}
 $('#stats').onclick=stats
 function tries(misses){return misses===1?'Try again · 2 guesses left':misses===2?'One more guess before the answer appears.':''}
@@ -111,6 +111,8 @@ function finalScore(panel){
  const missed=state.final.filter(row=>!row.ok),score=state.size-missed.length
  panel.innerHTML='<h2>Final check complete</h2>'+nums(['Correct',score+' / '+state.size],['Missed',missed.length])+'<p></p><div class="recapList"></div><button id="allAnswers">View all answers</button><button class="primary" id="retryQuiz">↻ Retry Quiz</button>'
  panel.querySelector('p').textContent=score===state.size?'You got all 10. See you tomorrow!':'Here are the tickers you missed today.'
+ if(!state.practice&&state.mastery===1000)panel.querySelector('p').textContent='All 1,000 mastered! Daily practice continues tomorrow.'
+ else if(!state.practice&&!state.second&&state.spCount===500)panel.querySelector('p').textContent='S&P 500 mastered! The next 500 unlock tomorrow.'
  if(state.practice){
   panel.querySelector('h2').textContent='Practice complete'
   panel.querySelector('p').textContent='Your original score and review list are unchanged.'
@@ -130,6 +132,12 @@ function finalScore(panel){
 }
 function render(reveal=false){
  const {ticker,day,size,phase}=state,last=state.answer,done=phase==='complete'&&!reveal
+ const group=state.second?'Next 500':'S&P 500'
+ const amount=state.second?state.mastery-state.spCount:state.spCount
+ $('#pool').textContent=group+' · '+amount+'/500'
+ $('#overall').textContent=state.mastery+'/1,000 mastered'
+ $('#meter').value=state.mastery
+ $('#startProgress').textContent=group+' · '+state.mastery+' of 1,000 mastered'
  const final=reveal?last.isFinal:phase==='final'||done
  const items=final?state.final:state.items,n=items.length
  $('#date').textContent=new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase()

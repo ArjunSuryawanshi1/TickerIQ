@@ -7,7 +7,7 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  const api=window.pagesQuiz
  let s=await api.load()
  function play(guess){return api.answer({ticker:s.ticker,guess,action:'guess'})}
- assert.equal(new Set(json('decks.json').flat()).size,1000)
+ assert.equal(new Set(json('pools.json').flat()).size,1000)
  const first=s.ticker
  assert.equal(play('wrong').misses,1)
  assert.equal(play('wrong').misses,2)
@@ -22,5 +22,19 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(s.phase,'complete')
  assert.equal(s.final.filter(x=>x.ok).length,9)
  assert.equal((await api.load()).phase,'complete')
- console.log('static round passed')
+ assert.equal(s.mastery,9)
+ const [sp,other]=json('pools.json')
+ assert(s.items.every(r=>sp.includes(r.ticker)))
+ const finals=sp.slice(1).map(ticker=>({ticker,ok:true}))
+ const history={'2026-01-01':{items:[],final:finals}}
+ store['tickerIQ-v1']=JSON.stringify(history)
+ s=await api.load()
+ assert.equal(s.spCount,499)
+ assert.equal(s.ticker,sp[0])
+ finals.push({ticker:sp[0],ok:true})
+ store['tickerIQ-v1']=JSON.stringify(history)
+ s=await api.load()
+ assert(s.second&&other.includes(s.ticker))
+ assert.equal(s.mastery,500)
+ console.log('static round and unlock passed')
 })()

@@ -171,35 +171,3 @@ window.pagesQuiz=(()=>{
  }
  return {load,answer,results,reset,undoReset,canRestore:()=>!Object.keys(get()).length&&!!localStorage.getItem(backup)}
 })()
-
-// Restore a perfect retry from the older practice-only version on this device.
-if(typeof location!=='undefined'&&location.hash==='#recover-retry' && window.top===window){
- window.addEventListener('DOMContentLoaded',()=>{
-  const key='tickerIQ-v1'
-  const saved=localStorage.getItem(key)
-  const rounds=JSON.parse(saved||'{}')
-  const panel=document.createElement('main')
-  const status=document.createElement('h2')
-  status.textContent='Recover a perfect retry on this device'
-  panel.append(status)
-  for(const [id,round] of Object.entries(rounds)){
-   if(round.final.length!==15||new Set(round.final.map(r=>r.ticker)).size!==15)continue
-   const wins=round.final.filter(r=>r.ok).length
-   if(wins===15)continue
-   const button=document.createElement('button')
-   button.className='primary'
-   button.textContent=id+' · Quiz '+Number(id.split('~')[1]||1)+' · Restore '+wins+'/15 to 15/15'
-   button.onclick=()=>{
-    if(localStorage.getItem(key)!==saved){status.textContent='History changed. Reload to continue.';return}
-    round.originalFinal??=round.final
-    round.final=round.final.map(r=>({...r,ok:true}))
-    localStorage.setItem(key,JSON.stringify(rounds))
-    const checked=JSON.parse(localStorage.getItem(key))
-    status.textContent=checked[id].final.filter(r=>r.ok).length+'/15 saved. Other quizzes unchanged.'
-    button.remove()
-   }
-   panel.append(button)
-  }
-  document.body.replaceChildren(panel)
- },{once:true})
-}

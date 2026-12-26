@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict')
-const window={},store={},localStorage={getItem:k=>store[k],setItem:(k,v)=>store[k]=v}
+const window={},store={},localStorage={getItem:k=>store[k],setItem:(k,v)=>store[k]=v,removeItem:k=>delete store[k]}
 const json=p=>JSON.parse(fs.readFileSync('public/'+p))
 const catalog=json('catalog.json')
 let date='2026-12-26'

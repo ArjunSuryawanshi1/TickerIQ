@@ -131,5 +131,18 @@ window.pagesQuiz=(()=>{
   localStorage.setItem(key,JSON.stringify(h))
   return {...snapshot(h,id),answer:record}
  }
- return {load,answer,results}
+ const backup=key+'-before-reset'
+ function reset(){
+  const h=get()
+  if(!Object.keys(h).length)return
+  localStorage.setItem(backup,JSON.stringify(h))
+  localStorage.setItem(key,'{}')
+ }
+ function undoReset(){
+  if(Object.keys(get()).length)return
+  const saved=localStorage.getItem(backup)
+  if(saved)localStorage.setItem(key,saved)
+  localStorage.removeItem(backup)
+ }
+ return {load,answer,results,reset,undoReset,canRestore:()=>!Object.keys(get()).length&&!!localStorage.getItem(backup)}
 })()

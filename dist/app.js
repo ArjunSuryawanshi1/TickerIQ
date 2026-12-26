@@ -50,6 +50,22 @@ async function showHistory(){
  const list=$('#historyList'),search=$('#lookup')
  try{
   const rounds=window.pagesQuiz?pagesQuiz.results():await (await fetch('/api/history')).json()
+  if(window.pagesQuiz&&(rounds.length||pagesQuiz.canRestore())){
+   const reset=document.createElement('button')
+   reset.textContent=rounds.length?'Reset progress':'Undo reset'
+   reset.style.margin='16px auto 0'
+   reset.onclick=async()=>{
+    if(rounds.length&&!confirm('Reset all TickerIQ scores, quiz history and progress in this browser? You can undo this from History before answering a new question.'))return
+    try{
+     if(rounds.length)pagesQuiz.reset()
+     else pagesQuiz.undoReset()
+    }catch{reset.textContent='Storage unavailable. Progress unchanged.';return}
+    dialog.close()
+    readQuestion(null)
+    await init()
+   }
+   list.after(reset)
+  }
   const scores=new Map()
   for(const round of rounds){
    round.checks=new Map(round.final.map(r=>[r.ticker,r.ok]))
@@ -271,5 +287,10 @@ async function submit(action){
  finally{busy=false}}
 $('form').onsubmit=e=>{e.preventDefault();if($('#answer').value.trim())submit('guess')}
 $('#hint').onclick=()=>submit('hint')
-init()
+init().then(()=>{
+ if(window.pagesQuiz&&location.hash==='#reset'){
+  history.replaceState(null,'',location.pathname+location.search)
+  showHistory()
+ }
+})
 window.addEventListener('pageshow',event=>{if(event.persisted)init()})

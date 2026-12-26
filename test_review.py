@@ -117,3 +117,21 @@ class Review(unittest.TestCase):
             rows.append(dict(ticker=sp[-1],ok=True,final=dict(ok=True,misses=0)))
             self.assertTrue(set(server.deck(day))<=set(other))
             self.assertNotIn(other[0],server.deck(day))
+
+    def test_resume_and_history(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(server,'history',{}), patch.object(server,'save',Path(tmp)/'progress.json'), patch.object(server,'today',return_value=date(2026,12,26)) as clock:
+            for n in range(2):
+                session=server.active_session()
+                original=server.deck(session)
+                for i in range(50):
+                    t=server.state(session)['ticker']
+                    if i==3:clock.return_value=date(2026,12,27)
+                    result=server.record_answer(session,t,server.stocks[t][0],i!=30,{},wrong=i==30)
+                    server.history=json.loads(server.save.read_text())
+                    if i<49:self.assertEqual(server.active_session(),session)
+                self.assertEqual(result['phase'],'complete')
+                self.assertNotEqual(server.active_session(),session)
+                self.assertFalse(set(original)&set(server.deck(server.active_session())))
+                past=list(server.results())
+                self.assertEqual(len(past),n+1)
+                self.assertEqual(sum(r['ok'] for r in past[0]['final']),24)

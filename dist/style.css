@@ -124,3 +124,13 @@ main:has(#result:not([hidden])){padding:24px 0}
 #meter::-webkit-progress-value{background:var(--mint)}
 #meter::-moz-progress-bar{background:var(--mint)}
 @media(max-width:500px){.mastery{font-size:12px;margin-bottom:14px}.mastery .row{flex-wrap:wrap;gap:4px}}
+
+#chooser #past{justify-content:center;font:500 15px system-ui;padding:10px;color:var(--mint);background:none;border:0;margin-bottom:0}
+#lookup{width:100%;padding:12px 14px;border:1px solid #344453;border-radius:10px;background:#070e15;color:white;font-size:16px}
+#historyList{margin-top:15px;max-height:44svh;overflow-y:auto;font-size:14px;color:#b7c4cf}
+#historyList summary{cursor:pointer;color:white;padding:15px 0;border-top:1px solid #30404d;line-height:1.5}
+#historyList summary::marker,.pastRow .hit{color:var(--mint)}
+.pastRow{display:grid;grid-template-columns:4.5em 1fr auto;gap:8px;padding:11px 0;border-top:1px solid var(--line);align-items:center;overflow-wrap:anywhere}
+.pastRow span:first-child{font:700 14px Space;color:white}
+.pastRow .miss{color:#ffad99}
+@media(max-width:480px){dialog:has(#lookup){padding:24px 17px}.pastRow{font-size:13px}#stats i{display:none}}

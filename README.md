@@ -8,11 +8,11 @@ Use Python 3.9+ with time zone data and curl. From the project directory, run `p
 
 Open [TickerIQ](http://localhost:8765/) in your browser. For phone access, connect to the same Wi-Fi and use the computer's LAN IP address on port 8765. The server listens on all interfaces and shares progress across devices without authentication. Use it on a trusted network.
 
-The daily round changes at midnight Eastern. Scores are stored locally in `progress.json` and excluded from Git.
+Reopen to resume an unfinished round, even across midnight. After Final Check, reopen or select New Quiz to start another set. Scores are stored locally in `progress.json` and excluded from Git.
 
 ## Data and audio
 
-The first pool covers 500 distinct S&P 500 companies, checked against [SPY holdings](https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx) on December 23, 2026. GOOG, FOX and NWS each represent their company once. Each ticker passed in Final Check counts once. The second pool unlocks the day after all 500 have passed. Unmastered tickers come first, then the least recently seen. The other 500 come from a December 15, 2026 [CompaniesMarketCap](https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/) snapshot. The website uses a daily [TradingView](https://www.tradingview.com/) snapshot. [Stock Analysis](https://stockanalysis.com/) supplies prices and trailing P/E when available. Quotes may be delayed.
+The first pool covers 500 distinct S&P 500 companies, checked against [SPY holdings](https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx) on December 23, 2026. GOOG, FOX and NWS each represent their company once. Each ticker passed in Final Check counts once. The second pool unlocks in the next quiz after all 500 have passed. Unmastered tickers come first, then the least recently seen. The other 500 come from a December 15, 2026 [CompaniesMarketCap](https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/) snapshot. The website uses a daily [TradingView](https://www.tradingview.com/) snapshot. [Stock Analysis](https://stockanalysis.com/) supplies prices and trailing P/E when available. Quotes may be delayed.
 
 The Kokoro Heart voice spells each multi-letter ticker in a single take. Single-letter tickers use the individually cleaned letter recordings. To regenerate multi-letter WAV files from the local model, run `python3 record_tickers.py`. No model download is needed to play. The optional voice_assets.py generator uses local ONNX assets, NumPy and ONNX Runtime. Space Grotesk is bundled under the SIL Open Font License in dist/OFL.txt.
 
@@ -22,7 +22,7 @@ Run `python3 -m unittest test_answers test_review test_recordings` and `node tes
 
 ## GitHub Pages
 
-[Play TickerIQ](https://arjunsuryawanshi1.github.io/TickerIQ/). The browser saves scores locally on each device. Daily sets update at midnight in New York. Quotes are dated snapshots. If a quote is unavailable the quiz shows the original catalog price and marks P/E unavailable.
+[Play TickerIQ](https://arjunsuryawanshi1.github.io/TickerIQ/). The browser saves scores locally on each device. History lists quiz results and lets you search for a ticker’s Final Check scores. Quotes are dated snapshots. If a quote is unavailable the quiz shows the original catalog price and marks P/E unavailable.
 
 Build with `python3 build_pages.py public` and run `node test_pages.cjs` to check the browser quiz. Only publish the generated assets in public.
 

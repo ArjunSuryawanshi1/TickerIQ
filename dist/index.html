@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#06090d"><title>TickerIQ · Daily Stock Quiz</title><link rel="stylesheet" href="/style.css"><script defer src="/voice.js"></script><script defer src="/app.js"></script></head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 38 36" width="37" fill="currentColor"><path d="M1 12 6 4h32l-5 8H22L10 33H1l12-21zM23 16h8L21 33h-8z"/></svg>Ticker<span>IQ</span></div>
-<nav><button id="stats"><i data-icon="chart"></i>Stats</button><b></b><button id="voice" aria-label="Choose quiz mode" title="Choose quiz mode"><i data-icon="wave"></i><span>Quiz mode</span></button><button id="sound" aria-label="Mute sound"></button><button id="help" aria-label="How to play"><i data-icon="help"></i></button></nav></header>
+<nav><button id="stats"><i data-icon="chart"></i>History</button><b></b><button id="voice" aria-label="Choose quiz mode" title="Choose quiz mode"><i data-icon="wave"></i><span>Quiz mode</span></button><button id="sound" aria-label="Mute sound"></button><button id="help" aria-label="How to play"><i data-icon="help"></i></button></nav></header>
 <main>
 <section class="progress"><div class="mastery"><div class="row"><span id="pool"></span><span id="overall"></span></div><progress id="meter" max="1000" value="0" aria-label="Stocks mastered"></progress></div><div class="row"><div class="daily"><i data-icon="calendar"></i><span id="mode">Daily Quiz</span></div><span id="count"></span></div><div id="bars"></div><div id="carry"></div></section>
 <div class="stage"><canvas></canvas><div class="target"><u></u><u></u><u></u><u></u><div class="tag" id="label">TICKER SYMBOL</div><h1 id="ticker"></h1><svg class="check" aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#102f29" stroke="currentColor" stroke-width="3"/><path d="M28 50 43 65 73 34" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
@@ -20,5 +20,6 @@
 <button data-choice="Text"><i data-icon="text"></i><span>Text<small>See the ticker without narration</small></span></button>
 <button data-choice="Both"><i data-icon="wave"></i><span>Both<small>See and hear the ticker together</small></span></button>
 <p><span id="startProgress"></span></p>
+<button id="past">View quiz history</button>
 </dialog>
 </body></html>

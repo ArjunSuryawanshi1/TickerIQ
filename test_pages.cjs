@@ -2,7 +2,9 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert/strict')
 const window={},store={},localStorage={getItem:k=>store[k],setItem:(k,v)=>store[k]=v}
 const json=p=>JSON.parse(fs.readFileSync('public/'+p))
 const catalog=json('catalog.json')
-vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorage,fetch:async p=>({ok:true,json:()=>json(p)})})
+let date='2026-12-26'
+class Clock extends Date{toLocaleDateString(){return date}}
+vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorage,Date:Clock,fetch:async p=>({ok:true,json:()=>json(p)})})
 ;(async()=>{
  const api=window.pagesQuiz
  let s=await api.load()
@@ -11,10 +13,15 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(s.size,25)
  const first=s.ticker
  assert.equal(play('wrong').misses,1)
+ date='2026-12-27'
+ s=await api.load()
+ assert.equal(s.ticker,first)
+ assert.equal(s.misses,1)
  assert.equal(play('wrong').misses,2)
  s=play('wrong')
  assert.equal(s.items.length,1)
  for(let i=1;i<25;i++)s=play(catalog[s.ticker][0])
+ s=await api.load()
  assert.equal(s.phase,'review')
  assert.equal(s.ticker,first)
  s=play(catalog[first][0])
@@ -22,23 +29,28 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  for(let i=0;i<25;i++)s=play(i?catalog[s.ticker][0]:'wrong')
  assert.equal(s.phase,'complete')
  assert.equal(s.final.filter(x=>x.ok).length,24)
- assert.equal((await api.load()).phase,'complete')
+ const next=await api.load()
+ assert.equal(next.phase,'daily')
+ assert(!s.items.some(r=>r.ticker===next.ticker))
+ assert.equal(api.results()[0].final.filter(r=>r.ok).length,24)
+ assert.equal(api.answer({session:s.session,practice:true,ticker:first,guess:catalog[first][0]}).answer.ok,true)
  assert.equal(s.mastery,24)
  const [sp,other]=json('pools.json')
  assert(s.items.every(r=>sp.includes(r.ticker)))
- // Expanding a finished 10-stock day must preserve its one-try results.
- const items=s.items.slice(0,10)
- const final=items.map(({ticker})=>({ticker,ok:true}))
- store['tickerIQ-v1']=JSON.stringify({[s.day]:{focused:true,items,final,misses:0}})
- s=await api.load()
- assert.equal(s.mastery,10)
- for(let i=10;i<25;i++)s=play(catalog[s.ticker][0])
- for(let i=10;i<25;i++){
-  assert(!s.final.some(r=>r.ticker===s.ticker))
-  s=play(catalog[s.ticker][0])
- }
+ s=next
+ for(let i=0;i<25;i++)s=play(catalog[s.ticker][0])
+ for(let i=0;i<7;i++)s=play(catalog[s.ticker][0])
+ const resumed=await api.load()
+ assert.equal(resumed.ticker,s.ticker)
+ assert.equal(resumed.final.length,7)
+ for(let i=7;i<25;i++)s=play(catalog[s.ticker][0])
  assert.equal(s.phase,'complete')
- assert.equal(s.mastery,25)
+ const fresh=await api.load()
+ assert.notEqual(fresh.session,s.session)
+ assert.equal(fresh.day,s.day)
+ assert.equal(fresh.items.length,0)
+ assert.equal(api.results().length,2)
+ assert.equal(fresh.mastery,49)
  const finals=sp.slice(1).map(ticker=>({ticker,ok:true}))
  const history={'2026-01-01':{items:[],final:finals}}
  store['tickerIQ-v1']=JSON.stringify(history)

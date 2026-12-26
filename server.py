@@ -25,6 +25,30 @@ def deck(day):
     seen={r['ticker']:d for d in sorted(history) if d<str(day) for r in history[d]}
     return sorted(pool,key=lambda t:(t in known,seen.get(t,'')))[:DAILY_SIZE]
 
+def active_session():
+    last=max(history,default='')
+    if last:
+        rows=history[last]
+        # Older mixed quizzes stay in history without reopening them.
+        checked=sum('final' in r for r in rows)
+        focused='~' in last or [r['ticker'] for r in rows]==deck(last)[:len(rows)]
+        if focused and checked<DAILY_SIZE and not len(rows)==checked==10:
+            return last
+    day=str(today())
+    if last<day:return day
+    return last[:10]+'~'+str(int(last.partition('~')[2] or 1)+1).zfill(6)
+
+def results():
+    for key in sorted(history,reverse=True):
+        items,final=[],[]
+        for row in history[key]:
+            if row.get('attempt'):continue
+            items.append({k:row.get(k) for k in ('ticker','name','ok','missed','skipped')})
+            if 'final' in row:
+                f=row['final']
+                final.append(dict(ticker=row['ticker'],ok=f['ok'] and not f.get('misses')))
+        yield dict(id=key,items=items,final=final)
+
 def normal(s):
     s=unicodedata.normalize('NFKD',s).lower().replace('&',' and ')
     s=re.sub(r'^the |(?:\b(?:incorporated|inc|corporation|corp|company|co|ltd|plc|llc|holdings|group|limited)\b[., ]*)+$','',s)
@@ -130,9 +154,9 @@ def state(day):
                               skipped=row.get('skipped',False),missed=row.get('missed',False) or row.get('attempt',False)))
     known=mastered()
     return dict(mastery=len(known),spCount=len(known & sp500),second=sp500<=mastered(day),
-                day=str(day),phase=phase,final=final,size=DAILY_SIZE,deferred=0,items=items,reviewed=[],ticker=current,misses=misses,recap=recap,
+                session=str(day),day=str(day)[:10],phase=phase,final=final,size=DAILY_SIZE,deferred=0,items=items,reviewed=[],ticker=current,misses=misses,recap=recap,
                 remaining=len({r['ticker'] for r in pending}),carry=0,
-                days=len(history),total=sum(map(len,history.values())),
+                days=len({k[:10] for k in history}),total=sum(map(len,history.values())),
                 right=sum(r['ok'] for a in history.values() for r in a))
 
 def persist():
@@ -216,8 +240,10 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data[start:end+1])
             return
-        if self.path=='/api/state':
-            with lock:self.reply(state(today()))
+        if self.path=='/api/history':
+            with lock:self.reply(list(results()))
+        elif self.path=='/api/state':
+            with lock:self.reply(state(active_session()))
         elif self.path in ['/','/space.ttf','/app.js','/voice.js','/style.css']:
             self.reply(Path('dist'+('/index.html' if self.path=='/' else self.path)).read_bytes(),{'/':'text/html; charset=utf-8','/space.ttf':'font/ttf','/app.js':'text/javascript','/voice.js':'text/javascript','/style.css':'text/css'}[self.path])
         else:self.send_error(404)
@@ -228,10 +254,12 @@ class Handler(BaseHTTPRequestHandler):
             t=b['ticker'];action=b['action'];guess=str(b.get('guess','')).strip()
             if action not in ('hint','guess') or (action=='guess' and not guess):return self.send_error(400)
         except Exception:return self.send_error(400)
-        day=today()
         with lock:
-            current=state(day)
             practice=b.get('practice') is True
+            day=b.get('session') if practice else active_session()
+            if (practice and day not in history) or b.get('session',day)!=day:
+                return self.reply(dict(stale=True))
+            current=state(day)
             if practice:
                 if current['phase']!='complete' or t not in {row['ticker'] for row in current['items']}:
                     return self.reply(dict(stale=True))
@@ -245,6 +273,6 @@ class Handler(BaseHTTPRequestHandler):
         q=quote(t)
         ok=action=='guess' and match(t,guess,q.get('full',''))
         with lock:
-            if day!=today() or state(day)['ticker']!=t:return self.reply(dict(stale=True))
+            if day!=active_session() or state(day)['ticker']!=t:return self.reply(dict(stale=True))
             self.reply(record_answer(day,t,name,ok,q,wrong=not ok and action=='guess'))
 if __name__=='__main__':ThreadingHTTPServer(('0.0.0.0',8765),Handler).serve_forever()

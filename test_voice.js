@@ -1,46 +1,46 @@
 const assert=require('node:assert/strict')
 const vm=require('node:vm')
 const fs=require('node:fs')
-const spoken=[],listeners={},elements={}
+const listeners={},elements={}
 const document={
  querySelector(selector){
   return elements[selector]??={querySelector:()=>({}),setAttribute(){},classList:{add(){},remove(){}}}
  },
  addEventListener(event,fn){listeners[event]=fn}
 }
-class SpeechSynthesisUtterance{constructor(text){this.text=text}}
-const window={addEventListener(){},SpeechSynthesisUtterance,speechSynthesis:{cancel(){},speak(line){spoken.push(line)}}}
-const localStorage={}
-const read=vm.runInNewContext(fs.readFileSync('dist/voice.js','utf8')+';setupVoice()',{window,document,localStorage,SpeechSynthesisUtterance})
+let player,blocked=false
+const plays=[]
+const window={
+ addEventListener(){},
+ get speechSynthesis(){throw Error('Device speech should never be used')},
+ Audio:class {
+  constructor(){player=this}
+  pause(){}
+  play(){
+   plays.push(this.src)
+   if(blocked)throw Object.assign(new Error(),{name:'NotAllowedError'})
+   this.onplaying()
+  }
+ }
+}
+const read=vm.runInNewContext(fs.readFileSync('dist/voice.js','utf8')+';setupVoice()',{window,document})
 read('CMG')
-assert.equal(spoken[0].text,'C, em, G')
-spoken[0].onerror()
-listeners.click({target:{closest:()=>true}})
-assert.equal(spoken.length,2)
-spoken[1].onstart()
-read(null)
-elements['#replay'].onclick()
-assert.equal(spoken.length,2)
-read('BYD')
-assert.match(spoken.at(-1).text,/B, Y, D/)
-read(null)
-elements['#replay'].onclick()
-assert.equal(spoken.length,3)
-read('ED')
-elements['#replay'].onclick()
-assert.match(spoken.at(-1).text,/ee, D/)
-assert.equal(spoken.length,5)
-let player
-window.Audio=class {constructor(){player=this} play(){this.onplaying()} pause(){}}
-const neuralRead=vm.runInNewContext(fs.readFileSync('dist/voice.js','utf8')+';setupVoice()',{window,document,localStorage,SpeechSynthesisUtterance})
-neuralRead('CMG')
 assert.equal(player.src,'/speech-v5/CMG.wav')
-assert.equal(spoken.length,5)
-neuralRead('ED')
+const stale=player.onerror
+read('ED')
+stale()
+assert.equal(elements['#voiceStatus'].textContent,'')
 player.onerror()
-assert.equal(spoken.at(-1).text,'ee, D')
-neuralRead(null)
-
-neuralRead('EME')
-player.onerror()
-assert.equal(spoken.at(-1).text,'ee, em, ee')
+assert.match(elements['#voiceStatus'].textContent,/retry/)
+elements['#replay'].onclick()
+assert.equal(plays.at(-1),'/speech-v5/ED.wav')
+blocked=true
+read('EME')
+assert.match(elements['#voiceStatus'].textContent,/Tap Read aloud/)
+blocked=false
+listeners.click({target:{closest:()=>true}})
+assert.deepEqual(plays.slice(-2),['/speech-v5/EME.wav','/speech-v5/EME.wav'])
+assert.equal(elements['#voiceStatus'].textContent,'')
+read(null)
+elements['#replay'].onclick()
+assert.equal(plays.length,5)

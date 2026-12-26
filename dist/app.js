@@ -37,7 +37,7 @@ const dialog=$('dialog')
 function modal(title,body){$('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to repeat the letters. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Hint shows initials and word lengths. Finish all 10 stocks to see a recap of missed guesses and earlier skips. Review only the tickers you missed today. Then take one final check of today’s 10 in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Each day starts fresh.</p><p>10 new stocks arrive at midnight Eastern. '+(window.pagesQuiz?'Progress is saved in this browser.':'Progress is shared across devices on this server.')+' The full set repeats after 100 days.</p>')
+$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Hint shows initials and word lengths. Finish all 10 stocks to see a recap of missed guesses and earlier skips. Review only the tickers you missed today. Then take one final check of today’s 10 in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Each day starts fresh.</p><p>10 new stocks arrive at midnight Eastern. '+(window.pagesQuiz?'Progress is saved in this browser.':'Progress is shared across devices on this server.')+' The full set repeats after 100 days.</p>')
 $('#source').onclick=()=>modal('Market data','<p>This quiz uses a December 15, 2026 snapshot of 1,000 U.S. stocks ranked by market cap from <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/" target="_blank">CompaniesMarketCap</a>. It follows the WSJ ranking method. The newspaper’s exact list was unavailable.</p><p>Prices in USD and trailing P/E come from <a href="https://stockanalysis.com/" target="_blank">Stock Analysis</a> and may be delayed. If a quote is unavailable, the quiz uses the snapshot price. A missing P/E can also indicate negative earnings.</p>')
 const nums=(...pairs)=>'<div class="numbers">'+pairs.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
 function stats(){if(!state)return
@@ -55,7 +55,7 @@ function chooseMode(start,required=false){
  }
  for(const button of chooser.querySelectorAll('[data-choice]')){
   const mode=button.dataset.choice
-  button.disabled=mode!=='Text'&&!window.Audio&&!(window.speechSynthesis&&window.SpeechSynthesisUtterance)
+  button.disabled=mode!=='Text'&&!window.Audio
   button.onclick=()=>{
    quizMode=mode
    $('#voice span').textContent=mode

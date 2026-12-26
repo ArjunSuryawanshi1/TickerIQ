@@ -159,3 +159,21 @@ class Review(unittest.TestCase):
             self.assertEqual(s['phase'],'final')
             self.assertTrue(server.record_hint(day,s['ticker'],1)['blocked'])
             self.assertTrue(server.record_hint(day,s['ticker'],1,True)['blocked'])
+
+    def test_best_retry(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(server,'history',{}), patch.object(server,'save',Path(tmp)/'progress.json'):
+            day=server.active_session()
+            deck=server.deck(day)
+            for i in range(30):
+                t=server.state(day)['ticker']
+                server.record_answer(day,t,server.stocks[t][0],i<25,{})
+            def retry(n):
+                return server.score_retry(day,{t:server.stocks[t][0] if i<n else 'wrong' for i,t in enumerate(deck)})
+            self.assertTrue(server.score_retry(day,{})['stale'])
+            self.assertEqual(retry(8)['best'],10)
+            self.assertTrue(retry(12)['improved'])
+            self.assertFalse(retry(12)['improved'])
+            self.assertEqual(retry(6)['mastery'],12)
+            server.history=json.loads(server.save.read_text())
+            self.assertEqual(server.mastered(),set(deck[:12]))
+            self.assertEqual(sum(r['ok'] for r in list(server.results())[0]['final']),12)

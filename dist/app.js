@@ -37,7 +37,7 @@ const dialog=$('dialog')
 function modal(title,body){$('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After all 15 stocks, retry every ticker you needed a hint for, even if you got it right. Review, Final Check and Retry Quiz have no hints. Then take one final check of these 15 tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Each correct one-try Final Check answer adds a stock to your mastered total once. Practice leaves your score unchanged. Master all 500 S&amp;P companies to unlock the next 500 in your next quiz. '+(window.pagesQuiz?'Progress is saved in this browser.':'Progress is shared across devices on this server.')+'</p>')
+$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After all 15 stocks, retry every ticker you needed a hint for, even if you got it right. Review, Final Check and Retry Quiz have no hints. Then take one final check of these 15 tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Each correct one-try Final Check answer adds a stock to your mastered total once. Only your highest completed score for each quiz counts toward mastery. Ties keep your earlier result. Master all 500 S&amp;P companies to unlock the next 500 in your next quiz. '+(window.pagesQuiz?'Progress is saved in this browser.':'Progress is shared across devices on this server.')+'</p>')
 $('#source').onclick=()=>modal('Market data','<p>The first 500 are S&amp;P 500 companies as of December 23, 2026, one ticker per company. The next 500 come from the original <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/">market cap list</a>.</p><p>Prices and trailing P/E are delayed snapshots from TradingView or Stock Analysis. Unavailable quotes use the catalog price.</p>')
 const nums=(...pairs)=>'<div class="numbers">'+pairs.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
 function stats(){if(!state)return
@@ -78,7 +78,7 @@ async function showHistory(){
     scores.set(r.ticker,entry)
    }
   }
-  $('#summary').textContent=scores.size+' tickers seen · '+state.mastery+' mastered. Scores count Final Check attempts.'
+  $('#summary').textContent=scores.size+' tickers seen · '+state.mastery+' mastered. Each quiz keeps its best completed score.'
   function row(parent,r,label,pass){
    const line=document.createElement('div')
    line.className='pastRow'
@@ -102,7 +102,7 @@ async function showHistory(){
     const [date,number]=round.id.split('~')
     const stamp=new Date(date.slice(0,10)+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})
     const wins=round.final.filter(r=>r.ok).length
-    const score=round.final.length?wins+'/'+round.final.length+' correct':round.items.length+' seen'
+    const score=round.final.length?(round.final.length===round.items.length?'Best ':'')+wins+'/'+round.final.length+' correct':round.items.length+' seen'
     label.textContent=stamp+' · Quiz '+Number(number||1)+' · '+score
     if(round.id===state.session&&state.phase!=='complete'&&!state.practice)label.textContent+=' (in progress)'
     details.append(label)
@@ -182,20 +182,20 @@ function retryQuiz(){
   const j=Math.floor(Math.random()*(i+1))
   ;[order[i],order[j]]=[order[j],order[i]]
  }
- state={...state,practice:true,order,final:[],phase:'final',ticker:order[0],misses:0,answer:null}
+ state={...state,practice:true,retryAnswers:{},order,final:[],phase:'final',ticker:order[0],misses:0,answer:null}
  render()
  window.scrollTo(0,0)
  $('#answer').focus({preventScroll:true})
 }
 function finalScore(panel){
  const missed=state.final.filter(row=>!row.ok),score=state.size-missed.length
- panel.innerHTML='<h2>Final check complete</h2>'+nums(['Correct',score+' / '+state.size],['Missed',missed.length])+'<p></p><div class="recapList"></div><button id="allAnswers">View all answers</button><button class="primary" id="retryQuiz">↻ Retry Quiz</button><button class="primary" id="nextQuiz">New Quiz</button>'
+ panel.innerHTML='<h2>Final check complete</h2>'+nums(['This round',score+' / '+state.size],['Best score',(state.best??score)+' / '+state.size])+'<p></p><div class="recapList"></div><button id="allAnswers">View all answers</button><button class="primary" id="retryQuiz">↻ Retry Quiz</button><button class="primary" id="nextQuiz">New Quiz</button>'
  panel.querySelector('p').textContent=score===state.size?'You got all '+state.size+'. Great work!':'Here are the tickers you missed in this quiz.'
  if(!state.practice&&state.mastery===1000)panel.querySelector('p').textContent='All 1,000 mastered! Keep practicing with another quiz.'
  else if(!state.practice&&!state.second&&state.spCount===500)panel.querySelector('p').textContent='S&P 500 mastered! The next 500 are unlocked.'
  if(state.practice){
-  panel.querySelector('h2').textContent='Practice complete'
-  panel.querySelector('p').textContent='Your original score and review list are unchanged.'
+  panel.querySelector('h2').textContent=state.improved?'New best score!':'Retry complete'
+  panel.querySelector('p').textContent=state.improved?'Your new best counts toward mastery.':'Your previous best still counts toward mastery.'
  }
  $('#nextQuiz').onclick=()=>{window.scrollTo(0,0);init()}
  $('#retryQuiz').onclick=()=>chooseMode(retryQuiz)
@@ -240,7 +240,7 @@ function render(reveal=false){
   return
  }
  const review=!final && n===size && ticker && reviewing
- $('#mode').textContent=state.practice?'Practice':final?'Final check':review?'Review':'Quiz'
+ $('#mode').textContent=state.practice?'Retry Quiz':final?'Final check':review?'Review':'Quiz'
  $('#carry').textContent=final&&!done?'One guess per ticker':''
  $('#count').innerHTML=review?state.remaining+' left':'<strong>'+String(Math.min(size,n+Number(!reveal))).padStart(2,'0')+'</strong> / '+size
  $('#bars').innerHTML=Array.from({length:size},(_,i)=>'<span class="'+(i<n?items[i].ok?'on':'pass':i===n&&!reveal?'on':'')+'"></span>').join('')
@@ -276,12 +276,20 @@ async function submit(action){
  busy=true;tone(360);if(action==='guess')$('#feedback').textContent='Checking…'
  try{
  const request={action,level:hintLevel+1,session:state.session,practice:!!state.practice,ticker:state.ticker,guess:$('#answer').value}
+ if(state.practice&&state.final.length===state.size-1){
+  request.retryAnswers={...state.retryAnswers,[state.ticker]:request.guess}
+ }
  const data=window.pagesQuiz?pagesQuiz.answer(request):await(await fetch('/api/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)})).json()
  if(data.stale||data.blocked)return await init()
  if(data.hint){updateHint(hintLevel+1,data.hint);$('#answer').focus()}
  else if(data.wrong){$('#feedback').textContent=tries(data.misses);$('#answer').select()}
  else{
   if(state.practice){
+   state.retryAnswers[state.ticker]=request.guess
+   if(data.best!==undefined){
+    const {best,improved,mastery,spCount}=data
+    Object.assign(state,{best,improved,mastery,spCount})
+   }
    state.answer=data.answer
    state.final.push(data.answer)
    state.ticker=state.order[state.final.length]||null

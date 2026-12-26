@@ -242,6 +242,26 @@ def record_answer(day,t,name,ok,q,wrong=False):
     persist()
     return dict(**state(day),answer=record)
 
+def score_retry(day,answers):
+    # Regrade the complete set, never combining wins from different attempts.
+    current=state(day)
+    items=current['items']
+    if (current['phase']!='complete' or day!=max(history) or not isinstance(answers,dict)
+            or set(answers)!={r['ticker'] for r in items}
+            or not all(isinstance(g,str) and g.strip() for g in answers.values())):
+        return dict(stale=True)
+    wins={r['ticker'] for r in items if match(r['ticker'],answers[r['ticker']],r.get('full',''))}
+    best=sum(r['ok'] for r in current['final'])
+    improved=len(wins)>best
+    if improved:
+        for row in items:
+            ok=row['ticker'] in wins
+            row.setdefault('originalFinal',row['final'])
+            row['final']=dict(row['final'],ok=ok,misses=int(not ok))
+        persist()
+    known=mastered()
+    return dict(best=max(best,len(wins)),improved=improved,mastery=len(known),spCount=len(known & sp500))
+
 def ticker_audio(symbol):
     if symbol not in stocks:
         raise ValueError('Unknown ticker')
@@ -310,7 +330,11 @@ class Handler(BaseHTTPRequestHandler):
         if practice:
             row=next(row for row in current['items'] if row['ticker']==t)
             ok=match(t,guess,row.get('full',''))
-            return self.reply(dict(answer=dict(row,ok=ok,isFinal=True)))
+            result={}
+            if 'retryAnswers' in b:
+                with lock:
+                    result=score_retry(day,b['retryAnswers'])
+            return self.reply(dict(answer=dict(row,ok=ok,isFinal=True),**result))
         q=quote(t)
         ok=action=='guess' and match(t,guess,q.get('full',''))
         with lock:

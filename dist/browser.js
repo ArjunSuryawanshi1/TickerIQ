@@ -102,7 +102,7 @@ window.pagesQuiz=(()=>{
   }
   d.order=checked.concat(order)
  }
- function answer({action,practice,ticker:t,guess,session,level=1}){
+ function answer({action,practice,ticker:t,guess,session,level=1,retryAnswers}){
   const h=get()
   const id=practice?(session||Object.keys(h).sort().at(-1)):active(h)
   if(session&&session!==id)return {stale:true}
@@ -118,7 +118,23 @@ window.pagesQuiz=(()=>{
   }
   const ok=match(t,guess),isFinal=practice||s.phase==='final'
   const record={ticker:t,name,ok,isFinal,price,pe:'Unavailable',asof:'Catalog snapshot',...quotes[t]}
-  if(practice)return {answer:record}
+  if(practice){
+   if(!retryAnswers)return {answer:record}
+   if(id!==Object.keys(h).sort().at(-1)||Object.keys(retryAnswers).length!==size||
+      !s.items.every(r=>typeof retryAnswers[r.ticker]==='string'&&retryAnswers[r.ticker].trim()))return {stale:true}
+   const round=h[id]
+   const graded=round.final.map(r=>({...r,ok:match(r.ticker,retryAnswers[r.ticker])}))
+   const score=graded.filter(r=>r.ok).length
+   const previous=round.final.filter(r=>r.ok).length
+   const improved=score>previous
+   if(improved){
+    round.originalFinal??=round.final
+    round.final=graded
+    localStorage.setItem(key,JSON.stringify(h))
+   }
+   const {mastery,spCount}=snapshot(h,id)
+   return {answer:record,best:Math.max(previous,score),improved,mastery,spCount}
+  }
   const d=h[id]??={shortened:true,focused:true,items:[],final:[],misses:0}
   if(isFinal)d.final.push(record)
   else{

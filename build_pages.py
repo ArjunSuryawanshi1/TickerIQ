@@ -27,6 +27,6 @@ if __name__=='__main__':
     (out/'speech-v6').mkdir(exist_ok=True)
     for ticker in server.stocks:
         (out/'speech-v6'/(ticker+'.wav')).write_bytes(server.ticker_audio(ticker))
-    catalog={t:[name,price,sorted(server.forms[t])] for t,(name,price) in server.stocks.items()}
+    catalog={t:[name,price,sorted(server.forms[t]),server.hints(name)] for t,(name,price) in server.stocks.items()}
     (out/'catalog.json').write_text(json.dumps(catalog))
     (out/'pools.json').write_text(json.dumps(server.pools))

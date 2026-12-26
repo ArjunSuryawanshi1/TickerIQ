@@ -13,6 +13,11 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(s.size,15)
  const first=s.ticker
  assert.equal(play('wrong').misses,1)
+ for(let level=1;level<=3;level++){
+  const hint=api.answer({ticker:first,action:'hint',level})
+  assert.equal(hint.hint,catalog[first][3][level-1])
+  assert.equal((await api.load()).misses,1)
+ }
  date='2026-12-27'
  s=await api.load()
  assert.equal(s.ticker,first)

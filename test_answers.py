@@ -18,3 +18,15 @@ class Answers(unittest.TestCase):
     def test_catalog(self):
         for t,(name,_) in server.stocks.items():
             self.assertTrue(server.match(t,name),t)
+
+    def test_progressive_hints(self):
+        for name,_ in server.stocks.values():
+            words=name.split(' (')[0].split()
+            clues=server.hints(name)
+            self.assertEqual(clues[0],' '.join(w[0]+'•'*(len(w)-1) for w in words))
+            self.assertEqual(len(set(clues)),3,name)
+            self.assertIn('•',clues[-1])
+            if clues[0].count('•')>=3:
+                for a,b in zip(clues,clues[1:]):
+                    self.assertLess(b.count('•'),a.count('•'))
+                    self.assertTrue(all(x=='•' or x==y for x,y in zip(a,b)))

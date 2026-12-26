@@ -102,14 +102,14 @@ window.pagesQuiz=(()=>{
   }
   d.order=checked.concat(order)
  }
- function answer({action,practice,ticker:t,guess,session}){
+ function answer({action,practice,ticker:t,guess,session,level=1}){
   const h=get()
   const id=practice?(session||Object.keys(h).sort().at(-1)):active(h)
   if(session&&session!==id)return {stale:true}
   const s=snapshot(h,id)
   if(practice?s.phase!=='complete'||!s.items.some(r=>r.ticker===t):t!==s.ticker)return {stale:true}
   const [name,price]=catalog[t]
-  if(action==='hint')return {hint:name.split(' (')[0].split(/\s+/).map(w=>w[0]+'•'.repeat(w.length-1)).join(' ')}
+  if(action==='hint')return {hint:catalog[t][3]?.[level-1]??name.split(' (')[0].split(/\s+/).map(w=>w[0]+'•'.repeat(w.length-1)).join(' ')}
   const ok=match(t,guess),isFinal=practice||s.phase==='final'
   const record={ticker:t,name,ok,isFinal,price,pe:'Unavailable',asof:'Catalog snapshot',...quotes[t]}
   if(practice)return {answer:record}

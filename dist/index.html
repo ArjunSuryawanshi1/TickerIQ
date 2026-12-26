@@ -7,8 +7,8 @@
 <div class="stage"><canvas></canvas><div class="target"><u></u><u></u><u></u><u></u><div class="tag" id="label">TICKER SYMBOL</div><h1 id="ticker"></h1><svg class="check" aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#102f29" stroke="currentColor" stroke-width="3"/><path d="M28 50 43 65 73 34" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div></div>
 <section id="play" hidden><h2>Which company is this?</h2>
 <form><input id="answer" placeholder="Enter company name" aria-label="Company name" maxlength="100" autocomplete="off" autocapitalize="words" required><button class="primary" aria-label="Submit answer"><i data-icon="arrow"></i></button></form>
-<div id="feedback" role="status"></div>
-<div class="actions"><button id="hint"><i data-icon="bulb"></i>Hint</button><button id="replay"><i data-icon="volume"></i>Read aloud</button></div><small id="voiceStatus" role="status"></small></section>
+<div id="clue" role="status"></div><div id="feedback" role="status"></div>
+<div class="actions"><button id="hint"><i data-icon="bulb"></i><span>Hint</span></button><button id="replay"><i data-icon="volume"></i>Read aloud</button></div><small id="voiceStatus" role="status"></small></section>
 <section id="result" hidden aria-live="polite"></section>
 </main>
 <footer><button id="source"><span class="dot"></span>STOCK LIST <i data-icon="info"></i></button><div id="date"></div></footer>

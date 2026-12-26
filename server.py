@@ -49,6 +49,28 @@ def results():
                 final.append(dict(ticker=row['ticker'],ok=f['ok'] and not f.get('misses')))
         yield dict(id=key,items=items,final=final)
 
+def hints(name):
+    words=name.split(' (')[0].split()
+    masked=[list(w[0]+'•'*(len(w)-1)) for w in words]
+    # Reveal prefixes across all words, keeping at least one character hidden.
+    positions=[(i,j) for j in range(1,max(map(len,words)))
+               for i,w in enumerate(words) if j<len(w)]
+    count=len(positions)
+    levels=[]
+    for level in range(3):
+        reveal=count*level//3
+        for i,j in positions[:reveal]:
+            masked[i][j]=words[i][j]
+        clue=' '.join(''.join(w) for w in masked)
+        if count in (1,2) and level:
+            last=words[-1][-1].upper()
+            clue+=' · '+('Ends in a number' if last.isdigit() else
+                         'Ends in a vowel' if last in 'AEIOU' else 'Ends in a consonant')
+            if count==1 and level==2:
+                clue+=' · '+('Even' if int(last)%2==0 else 'Odd') if last.isdigit() else (' · A–M' if last<='M' else ' · N–Z')
+        levels.append(clue)
+    return levels
+
 def normal(s):
     s=unicodedata.normalize('NFKD',s).lower().replace('&',' and ')
     s=re.sub(r'^the |(?:\b(?:incorporated|inc|corporation|corp|company|co|ltd|plc|llc|holdings|group|limited)\b[., ]*)+$','',s)
@@ -265,7 +287,10 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(dict(stale=True))
             elif current['ticker']!=t:return self.reply(dict(stale=True))
         name=stocks[t][0]
-        if action=='hint':return self.reply(dict(hint=' '.join(w[0]+'•'*(len(w)-1) for w in name.split(' (')[0].split())))
+        if action=='hint':
+            level=b.get('level',1)
+            if type(level) is not int or not 1<=level<=3:return self.send_error(400)
+            return self.reply(dict(hint=hints(name)[level-1]))
         if practice:
             row=next(row for row in current['items'] if row['ticker']==t)
             ok=match(t,guess,row.get('full',''))

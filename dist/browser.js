@@ -21,7 +21,7 @@ window.pagesQuiz=(()=>{
   if(round && round.items.length>=size && !round.order && !round.shortened){
    round.shortened=true
    if(round.items.length<25)round.misses=0
-   if(round.items.slice(0,size).every(r=>r.ok))shuffleFinal(round)
+   if(round.items.slice(0,size).every(r=>r.ok&&!r.needsRetry))shuffleFinal(round)
    localStorage.setItem(key,JSON.stringify(h))
   }
   return snapshot(h)
@@ -86,11 +86,11 @@ window.pagesQuiz=(()=>{
   const {final,misses}=round
   // Keep older answers in History and retain already graded final questions.
   const items=round.order?round.items.filter(r=>round.order.slice(0,size).includes(r.ticker)):round.items.slice(0,size)
-  const pending=items.filter(x=>!x.ok).sort((a,b)=>a.order-b.order)
+  const pending=items.filter(x=>!x.ok||x.needsRetry).sort((a,b)=>a.order-b.order)
   const phase=items.length<size?'daily':pending.length?'review':final.length<size?'final':'complete'
   const ticker=phase==='daily'?deck[items.length]:phase==='review'?pending[0].ticker:phase==='final'?round.order[final.length]:null
   return {mastery:known.size,spCount,second,session:date,day:date.slice(0,10),phase,ticker,size,items,final,misses,remaining:pending.length,
-   recap:items.filter(x=>x.missed).map(x=>({...x,solved:x.ok})),days:new Set(Object.keys(history).map(d=>d.slice(0,10))).size,
+   recap:items.filter(x=>x.missed||x.hinted).map(x=>({...x,solved:x.ok&&!x.needsRetry})),days:new Set(Object.keys(history).map(d=>d.slice(0,10))).size,
    right:Object.values(history).reduce((n,d)=>n+d.items.filter(r=>r.ok).length,0)}
  }
  function shuffleFinal(d){
@@ -109,7 +109,13 @@ window.pagesQuiz=(()=>{
   const s=snapshot(h,id)
   if(practice?s.phase!=='complete'||!s.items.some(r=>r.ticker===t):t!==s.ticker)return {stale:true}
   const [name,price]=catalog[t]
-  if(action==='hint')return {hint:catalog[t][3]?.[level-1]??name.split(' (')[0].split(/\s+/).map(w=>w[0]+'•'.repeat(w.length-1)).join(' ')}
+  if(action==='hint'){
+   if(practice||s.phase!=='daily'||![1,2,3].includes(level))return {blocked:true}
+   const round=h[id]??={shortened:true,focused:true,items:[],final:[],misses:0}
+   round.hintTicker=t
+   localStorage.setItem(key,JSON.stringify(h))
+   return {hint:catalog[t][3]?.[level-1]??name.split(' (')[0].split(/\s+/).map(w=>w[0]+'•'.repeat(w.length-1)).join(' ')}
+  }
   const ok=match(t,guess),isFinal=practice||s.phase==='final'
   const record={ticker:t,name,ok,isFinal,price,pe:'Unavailable',asof:'Catalog snapshot',...quotes[t]}
   if(practice)return {answer:record}
@@ -121,11 +127,14 @@ window.pagesQuiz=(()=>{
     return {wrong:true,misses:d.misses}
    }
    const old=d.items.find(r=>r.ticker===t)
-   record.missed=Boolean(old||d.misses)
+   record.hinted=d.hintTicker===t||Boolean(old?.hinted)
+   record.needsRetry=d.hintTicker===t
+   delete d.hintTicker
+   record.missed=Boolean(old?.missed||d.misses)
    record.order=1+Math.max(0,...d.items.map(r=>r.order))
    if(old)Object.assign(old,record)
    else d.items.push(record)
-   if(d.items.length>=size&&d.items.slice(0,size).every(x=>x.ok))shuffleFinal(d)
+   if(d.items.length>=size&&d.items.slice(0,size).every(x=>x.ok&&!x.needsRetry))shuffleFinal(d)
   }
   d.misses=0
   localStorage.setItem(key,JSON.stringify(h))

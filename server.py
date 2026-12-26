@@ -145,7 +145,7 @@ def quote(t):
     except Exception as e: print(t,e,flush=True)
     return q
 def pending_records(day):
-    return [row for row in history.get(str(day),[])[:DAILY_SIZE] if not row['ok']]
+    return [row for row in history.get(str(day),[])[:DAILY_SIZE] if not row['ok'] or row.get('needsRetry')]
 
 def state(day):
     rows=history.get(str(day),[])
@@ -170,9 +170,9 @@ def state(day):
     if len(items)>=DAILY_SIZE:
         for row in items:
             t=row['ticker']
-            if row['ok'] and not row.get('missed') and not row.get('skipped'):
+            if row['ok'] and not row.get('hinted') and not row.get('missed') and not row.get('skipped'):
                 continue
-            recap.append(dict(ticker=t,name=stocks[t][0],solved=row['ok'],
+            recap.append(dict(ticker=t,name=stocks[t][0],solved=row['ok'] and not row.get('needsRetry'),hinted=row.get('hinted',False),
                               skipped=row.get('skipped',False),missed=row.get('missed',False) or row.get('attempt',False)))
     known=mastered()
     return dict(mastery=len(known),spCount=len(known & sp500),second=sp500<=mastered(day),
@@ -185,6 +185,19 @@ def persist():
     tmp=save.with_suffix('.tmp')
     tmp.write_text(json.dumps(history))
     tmp.replace(save)
+
+def record_hint(day,t,level,practice=False):
+    current=state(day)
+    if practice or current['phase']!='daily' or current['ticker']!=t:
+        return dict(blocked=True)
+    rows=history.setdefault(str(day),[])
+    row=next((r for r in rows if r['ticker']==t),None)
+    if row is None:
+        row=dict(ticker=t,attempt=True,ok=False)
+        rows.append(row)
+    row['hinted']=True
+    persist()
+    return dict(hint=hints(stocks[t][0])[level-1])
 
 def record_answer(day,t,name,ok,q,wrong=False):
     items=history.setdefault(str(day),[])
@@ -211,7 +224,8 @@ def record_answer(day,t,name,ok,q,wrong=False):
             persist()
             return dict(wrong=True,misses=count)
         # The third miss reveals the quote and queues this ticker for review.
-    record=dict(ticker=t,name=name,ok=ok,**q)
+    hinted=bool(previous and previous.get('hinted'))
+    record=dict(ticker=t,name=name,ok=ok,hinted=hinted,needsRetry=hinted and not review,**q)
     if review:
         record['order']=1+max((r.get('order',0) for r in pending),default=0)
     elif previous is None:
@@ -290,7 +304,9 @@ class Handler(BaseHTTPRequestHandler):
         if action=='hint':
             level=b.get('level',1)
             if type(level) is not int or not 1<=level<=3:return self.send_error(400)
-            return self.reply(dict(hint=hints(name)[level-1]))
+            with lock:
+                if day!=active_session():return self.reply(dict(blocked=True))
+                return self.reply(record_hint(day,t,level,practice))
         if practice:
             row=next(row for row in current['items'] if row['ticker']==t)
             ok=match(t,guess,row.get('full',''))

@@ -135,3 +135,27 @@ class Review(unittest.TestCase):
                 past=list(server.results())
                 self.assertEqual(len(past),n+1)
                 self.assertEqual(sum(r['ok'] for r in past[0]['final']),14)
+
+    def test_hint_requires_unaided_review(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(server,'history',{}), patch.object(server,'save',Path(tmp)/'progress.json'):
+            day=server.active_session()
+            deck=server.deck(day)
+            def solve(t):
+                return server.record_answer(day,t,server.stocks[t][0],True,{})
+            for t in deck:
+                if t in (deck[0],deck[-1]):
+                    for level in range(1,4):
+                        self.assertIn('hint',server.record_hint(day,t,level))
+                    server.history=json.loads(server.save.read_text())
+                    self.assertEqual(server.state(day)['misses'],0)
+                s=solve(t)
+            self.assertEqual(s['remaining'],2)
+            self.assertEqual([r['ticker'] for r in s['recap'] if r['hinted'] and not r['solved']],[deck[0],deck[-1]])
+            for t in (deck[0],deck[-1]):
+                self.assertEqual(s['phase'],'review')
+                self.assertEqual(s['ticker'],t)
+                self.assertTrue(server.record_hint(day,t,1)['blocked'])
+                s=solve(t)
+            self.assertEqual(s['phase'],'final')
+            self.assertTrue(server.record_hint(day,s['ticker'],1)['blocked'])
+            self.assertTrue(server.record_hint(day,s['ticker'],1,True)['blocked'])

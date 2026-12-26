@@ -101,7 +101,7 @@ main:has(#result:not([hidden])){padding:24px 0}
 #voice[aria-pressed=true],#replay.speaking{color:var(--mint)}
 #voice{font-size:14px;gap:6px}
 #voice[disabled]{font-size:11px;max-width:85px;color:var(--muted)}
-#replay[hidden]{display:none}
+#hint[hidden],#replay[hidden]{display:none}
 #voiceStatus:not(:empty){display:block;margin-top:8px}
 @media(max-width:650px){#voice span{display:none}#voice[aria-pressed=false] i{opacity:.5}}
 @media(max-width:370px){nav{gap:1px}nav button{min-width:30px}.brand{font-size:19px}.brand svg{width:23px}#stats{gap:3px}}

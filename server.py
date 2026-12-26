@@ -9,7 +9,7 @@ lock=threading.Lock()
 save=Path('progress.json')
 history=json.loads(save.read_text()) if save.exists() else {}
 def today():return datetime.now(ZoneInfo("America/New_York")).date()
-DAILY_SIZE=10
+DAILY_SIZE=25
 pools=json.loads(Path('pools.json').read_text())
 sp500=set(pools[0])
 assert len(sp500)==len(set(pools[1]))==500 and sp500.union(pools[1])==stocks.keys()
@@ -117,7 +117,7 @@ def state(day):
         final=[dict(row['final'],ok=row['final']['ok'] and not row['final']['misses']) for row in order if 'final' in row]
         phase='complete' if len(final)==DAILY_SIZE else 'final'
         if phase=='final':
-            active=order[len(final)]
+            active=next(row for row in order if 'final' not in row)
             current=active['ticker']
             misses=0
     recap=[]

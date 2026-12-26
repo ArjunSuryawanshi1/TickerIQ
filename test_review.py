@@ -49,7 +49,7 @@ class Review(unittest.TestCase):
             self.assertEqual(guess(server.pools[0][0])['misses'],1)
             self.assertEqual(guess(server.pools[0][0],True)['remaining'],0)
 
-    def test_recap_after_ten(self):
+    def test_recap_after_25(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(server,'history',{}), patch.object(server,'save',Path(tmp)/'progress.json'):
             day=date(2026,12,15)
             for index,t in enumerate(server.deck(day)):
@@ -64,22 +64,22 @@ class Review(unittest.TestCase):
             self.assertEqual([(r['ticker'],r['solved']) for r in result['recap']],[(server.pools[0][0],True),(server.pools[0][1],False)])
             self.assertEqual(result['ticker'],server.pools[0][1])
 
-    def test_ten_new_stocks_after_legacy_quiz(self):
+    def test_twenty_five_new_stocks_after_legacy_quiz(self):
         start=date(2026,12,15)
         with patch.object(server,'history',{}):
             first=server.deck(start)
-            server.history[str(start)]=[dict(ticker=t,ok=True) for t in server.pools[0][:20]]
-            self.assertEqual(first,server.pools[0][:10])
-            self.assertEqual(server.deck(start+timedelta(days=1)),server.pools[0][20:30])
-            for row in server.history[str(start)][10:]:row['ok']=False
+            server.history[str(start)]=[dict(ticker=t,ok=True) for t in server.pools[0][:35]]
+            self.assertEqual(first,server.pools[0][:25])
+            self.assertEqual(server.deck(start+timedelta(days=1)),server.pools[0][35:60])
+            for row in server.history[str(start)][25:]:row['ok']=False
             today=server.state(start)
-            self.assertEqual(today['size'],10)
-            self.assertEqual(len(today['items']),10)
+            self.assertEqual(today['size'],25)
+            self.assertEqual(len(today['items']),25)
             self.assertEqual(today['deferred'],0)
             self.assertEqual(today['recap'],[])
             self.assertEqual(today['phase'],'final')
             self.assertEqual(server.state(start+timedelta(days=1))['remaining'],0)
-            self.assertEqual(server.state(start+timedelta(days=1))['size'],10)
+            self.assertEqual(server.state(start+timedelta(days=1))['size'],25)
 
     def test_final_round_once(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(server,'history',{}), patch.object(server,'save',Path(tmp)/'progress.json'):
@@ -88,7 +88,7 @@ class Review(unittest.TestCase):
                 return server.record_answer(day,t,server.stocks[t][0],ok,{},wrong=not ok)
             for t in server.deck(day):result=play(t)
             seen=[]
-            for i in range(10):
+            for i in range(25):
                 self.assertEqual(result['phase'],'final')
                 t=result['ticker']
                 seen.append(t)
@@ -102,7 +102,7 @@ class Review(unittest.TestCase):
             self.assertCountEqual(seen,server.deck(day))
             self.assertEqual(result['phase'],'complete')
             self.assertIsNone(result['ticker'])
-            self.assertEqual(sum(row['ok'] for row in result['final']),9)
+            self.assertEqual(sum(row['ok'] for row in result['final']),24)
             self.assertEqual(server.state(day+timedelta(days=1))['remaining'],0)
 
     def test_mastery_gate(self):

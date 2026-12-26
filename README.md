@@ -1,6 +1,6 @@
 # TickerIQ
 
-A daily ticker-symbol quiz with 10 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Practice retries leave the recorded score unchanged.
+A daily ticker-symbol quiz with 25 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Practice retries leave the recorded score unchanged.
 
 ## Run locally
 

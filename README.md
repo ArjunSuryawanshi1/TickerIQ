@@ -14,11 +14,11 @@ The daily round changes at midnight Eastern. Scores are stored locally in `progr
 
 The quiz uses a December 15, 2026 [CompaniesMarketCap](https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/) snapshot. [Stock Analysis](https://stockanalysis.com/) supplies prices and trailing P/E when available. Quotes may be delayed.
 
-The included letter recordings were generated with Kokoro af_heart. No model download is needed to play. The optional voice_assets.py generator uses local ONNX assets, NumPy and ONNX Runtime. Space Grotesk is bundled under the SIL Open Font License in dist/OFL.txt.
+The Kokoro Heart voice spells each multi-letter ticker in a single take. Single-letter tickers use the individually cleaned letter recordings. To regenerate multi-letter WAV files from the local model, run `python3 record_tickers.py`. No model download is needed to play. The optional voice_assets.py generator uses local ONNX assets, NumPy and ONNX Runtime. Space Grotesk is bundled under the SIL Open Font License in dist/OFL.txt.
 
 ## Tests
 
-Run `python3 -m unittest test_answers test_review` and `node test_voice.js`.
+Run `python3 -m unittest test_answers test_review test_recordings` and `node test_voice.js`.
 
 ## GitHub Pages
 

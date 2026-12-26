@@ -25,7 +25,7 @@ const window={
 }
 const read=vm.runInNewContext(fs.readFileSync('dist/voice.js','utf8')+';setupVoice()',{window,document})
 read('CMG')
-assert.equal(player.src,'/speech-v5/CMG.wav')
+assert.equal(player.src,'/speech-v6/CMG.wav')
 const stale=player.onerror
 read('ED')
 stale()
@@ -33,13 +33,13 @@ assert.equal(elements['#voiceStatus'].textContent,'')
 player.onerror()
 assert.match(elements['#voiceStatus'].textContent,/retry/)
 elements['#replay'].onclick()
-assert.equal(plays.at(-1),'/speech-v5/ED.wav')
+assert.equal(plays.at(-1),'/speech-v6/ED.wav')
 blocked=true
 read('EME')
 assert.match(elements['#voiceStatus'].textContent,/Tap Read aloud/)
 blocked=false
 listeners.click({target:{closest:()=>true}})
-assert.deepEqual(plays.slice(-2),['/speech-v5/EME.wav','/speech-v5/EME.wav'])
+assert.deepEqual(plays.slice(-2),['/speech-v6/EME.wav','/speech-v6/EME.wav'])
 assert.equal(elements['#voiceStatus'].textContent,'')
 read(null)
 elements['#replay'].onclick()

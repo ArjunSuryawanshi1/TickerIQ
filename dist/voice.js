@@ -20,7 +20,7 @@ function setupVoice(){
   if(!ticker)return
   const token={}
   active=token
-  player.src='/speech-v5/'+encodeURIComponent(ticker)+'.wav'
+  player.src='/speech-v6/'+encodeURIComponent(ticker)+'.wav'
   player.onplaying=()=>{
    if(active!==token)return
    needsTap=false

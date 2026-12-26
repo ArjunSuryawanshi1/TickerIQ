@@ -26,12 +26,12 @@ if __name__=='__main__':
         if name=='index.html':
             data=data.replace(b'href="/',b'href="').replace(b'src="/',b'src="').replace(b'<script defer src="voice.js"',b'<script defer src="browser.js"></script><script defer src="voice.js"')
         if name=='style.css':data=data.replace(b'url(/space.ttf)',b'url(space.ttf)')
-        if name=='voice.js':data=data.replace(b"'/speech-v5/'",b"'speech/'")
+        if name=='voice.js':data=data.replace(b"'/speech-v6/'",b"'speech-v6/'")
         (out/name).write_bytes(data)
     (out/'.nojekyll').touch()
-    (out/'speech').mkdir(exist_ok=True)
+    (out/'speech-v6').mkdir(exist_ok=True)
     for ticker in server.stocks:
-        (out/'speech'/(ticker+'.wav')).write_bytes(server.ticker_audio(ticker))
+        (out/'speech-v6'/(ticker+'.wav')).write_bytes(server.ticker_audio(ticker))
     catalog={t:[name,price,sorted(server.forms[t])] for t,(name,price) in server.stocks.items()}
     (out/'catalog.json').write_text(json.dumps(catalog))
     decks=[daily(start+timedelta(days=i)) for i in range(100)]

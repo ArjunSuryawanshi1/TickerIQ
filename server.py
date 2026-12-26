@@ -175,29 +175,18 @@ def record_answer(day,t,name,ok,q,wrong=False):
     persist()
     return dict(**state(day),answer=record)
 
-import io,wave
-from functools import lru_cache
-
-@lru_cache(maxsize=28)
-def letter_pcm(c):
-    with wave.open(str(Path('letters')/(c+'.wav')),'rb') as src:
-        return src.readframes(src.getnframes())
-
 def ticker_audio(symbol):
-    # Isolate each sound so its neighbors cannot alter its pronunciation.
-    silence=lambda ms: bytes(48*ms)
-    data=io.BytesIO()
-    with wave.open(data,'wb') as out:
-        out.setparams((1,2,24000,0,'NONE','NONE'))
-        out.writeframes(silence(70)+silence(155).join(letter_pcm(c) for c in symbol)+silence(95))
-    return data.getvalue()
+    if symbol not in stocks:
+        raise ValueError('Unknown ticker')
+    folder='letters' if len(symbol)==1 else 'recordings'
+    return (Path(folder)/(symbol+'.wav')).read_bytes()
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self,data,ctype='application/json',status=200):
         if not isinstance(data,bytes):data=json.dumps(data).encode()
         self.send_response(status);self.send_header('Content-Type',ctype);self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(data)));self.end_headers();self.wfile.write(data)
     def do_GET(self):
-        if self.path.startswith(('/speech/','/speech-v2/','/speech-v3/','/speech-v4/','/speech-v5/')) and self.path.endswith('.wav'):
+        if self.path.startswith(('/speech/','/speech-v2/','/speech-v3/','/speech-v4/','/speech-v5/','/speech-v6/')) and self.path.endswith('.wav'):
             symbol=self.path.rsplit('/',1)[1][:-4]
             if symbol not in stocks:return self.send_error(404)
             try:data=ticker_audio(symbol)

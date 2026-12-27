@@ -60,7 +60,29 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(resumed.final.length,7)
  for(let i=7;i<15;i++)s=play(catalog[s.ticker][0])
  assert.equal(s.phase,'complete')
+ // Exercise the shared browser checkpoint code against both history APIs.
+ const app=fs.readFileSync('dist/app.js','utf8')
+ const checkpoint=app.slice(app.indexOf('const retryKey='),app.indexOf('function retryQuiz()'))
  const fresh=await api.load()
+ for(const pages of [true,false]){
+  const context={localStorage,window:pages?window:{},pagesQuiz:api,fetch:async()=>({json:()=>api.results()})}
+  vm.runInNewContext(checkpoint,context)
+  const order=s.items.map(r=>r.ticker).reverse()
+  context.state={...s,order,final:[{ticker:order[0],ok:true}],retryAnswers:{[order[0]]:'test'}}
+  context.saveRetry()
+  const restored=await context.restoreProgress({...fresh})
+  assert.equal(restored.ticker,order[1])
+  assert.equal(restored.practice,true)
+  assert.equal(restored.retryAnswers[order[0]],'test')
+  context.state.final=s.final
+  context.saveRetry()
+  assert.equal((await context.restoreProgress({...fresh})).session,fresh.session)
+  const clue={session:fresh.session,ticker:fresh.ticker,level:2,text:'hint'}
+  localStorage.setItem('tickerIQ-hint-v1',JSON.stringify(clue))
+  assert.equal((await context.restoreProgress({...fresh})).clue.level,2)
+  assert.equal((await context.restoreProgress({...fresh,phase:'final'})).clue,undefined)
+  localStorage.removeItem('tickerIQ-hint-v1')
+ }
  assert.notEqual(fresh.session,s.session)
  assert.equal(fresh.day,s.day)
  assert.equal(fresh.items.length,0)

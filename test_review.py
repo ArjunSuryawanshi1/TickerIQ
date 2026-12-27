@@ -105,6 +105,15 @@ class Review(unittest.TestCase):
             self.assertEqual(sum(row['ok'] for row in result['final']),14)
             self.assertEqual(server.state(day+timedelta(days=1))['remaining'],0)
 
+    def test_no_immediate_repeats_even_after_misses(self):
+        sp=server.pools[0]
+        def rows(tickers):
+            return [dict(ticker=t,ok=True,final=dict(ok=t!=sp[0],misses=0)) for t in tickers]
+        with patch.object(server,'history',{'2026-01-01':rows(sp[15:]),'2026-01-02':rows(sp[:15])}):
+            fresh=server.deck('2026-01-03')
+            self.assertEqual(len(set(fresh)),15)
+            self.assertFalse(set(fresh)&set(sp[:15]))
+
     def test_mastery_gate(self):
         day=date(2026,12,26)
         sp,other=server.pools

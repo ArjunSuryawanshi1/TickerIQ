@@ -78,7 +78,9 @@ window.pagesQuiz=(()=>{
    for(const r of history[d].final)if(r.ok&&catalog[r.ticker])known.add(r.ticker)
   }
   const second=pools[0].every(t=>known.has(t))
-  const deck=[...pools[Number(second)]].sort((a,b)=>Number(known.has(a))-Number(known.has(b))||
+  const previous=Object.keys(history).filter(d=>d<date).sort().at(-1)
+  const lastSet=new Set(history[previous]?.final.slice(0,size).map(r=>r.ticker))
+  const deck=pools[Number(second)].filter(t=>!lastSet.has(t)).sort((a,b)=>Number(known.has(a))-Number(known.has(b))||
     (seen.get(a)||'').localeCompare(seen.get(b)||'')).slice(0,size)
   const round=history[date]||{items:[],final:[],misses:0}
   for(const r of round.final)if(r.ok&&catalog[r.ticker])known.add(r.ticker)
@@ -156,18 +158,5 @@ window.pagesQuiz=(()=>{
   localStorage.setItem(key,JSON.stringify(h))
   return {...snapshot(h,id),answer:record}
  }
- const backup=key+'-before-reset'
- function reset(){
-  const h=get()
-  if(!Object.keys(h).length)return
-  localStorage.setItem(backup,JSON.stringify(h))
-  localStorage.setItem(key,'{}')
- }
- function undoReset(){
-  if(Object.keys(get()).length)return
-  const saved=localStorage.getItem(backup)
-  if(saved)localStorage.setItem(key,saved)
-  localStorage.removeItem(backup)
- }
- return {load,answer,results,reset,undoReset,canRestore:()=>!Object.keys(get()).length&&!!localStorage.getItem(backup)}
+ return {load,answer,results}
 })()

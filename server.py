@@ -23,7 +23,9 @@ def deck(day):
     known=mastered(day)
     pool=pools[int(sp500<=known)]
     seen={r['ticker']:d for d in sorted(history) if d<str(day) for r in history[d]}
-    return sorted(pool,key=lambda t:(t in known,seen.get(t,'')))[:DAILY_SIZE]
+    previous=max((d for d in history if d<str(day)),default=None)
+    last_set={r['ticker'] for r in history.get(previous,[])[:DAILY_SIZE] if 'final' in r}
+    return sorted((t for t in pool if t not in last_set),key=lambda t:(t in known,seen.get(t,'')))[:DAILY_SIZE]
 
 def active_session():
     last=max(history,default='')

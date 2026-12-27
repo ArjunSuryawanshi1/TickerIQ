@@ -50,22 +50,6 @@ async function showHistory(){
  const list=$('#historyList'),search=$('#lookup')
  try{
   const rounds=window.pagesQuiz?pagesQuiz.results():await (await fetch('/api/history')).json()
-  if(window.pagesQuiz&&(rounds.length||pagesQuiz.canRestore())){
-   const reset=document.createElement('button')
-   reset.textContent=rounds.length?'Reset progress':'Undo reset'
-   reset.style.margin='16px auto 0'
-   reset.onclick=async()=>{
-    if(rounds.length&&!confirm('Reset all TickerIQ scores, quiz history and progress in this browser? You can undo this from History before answering a new question.'))return
-    try{
-     if(rounds.length){pagesQuiz.reset();localStorage.removeItem(retryKey);localStorage.removeItem(hintKey)}
-     else pagesQuiz.undoReset()
-    }catch{reset.textContent='Storage unavailable. Progress unchanged.';return}
-    dialog.close()
-    readQuestion(null)
-    await init()
-   }
-   list.after(reset)
-  }
   const scores=new Map()
   for(const round of rounds){
    round.checks=new Map(round.final.map(r=>[r.ticker,r.ok]))
@@ -212,9 +196,19 @@ function retryQuiz(){
  window.scrollTo(0,0)
  $('#answer').focus({preventScroll:true})
 }
+function newQuiz(){
+ if(busy)return
+ if(state?.phase!=='complete'){
+  modal('Finish this quiz first','<p>Complete the final check to unlock 15 different stocks. Your progress is saved.</p>')
+  return
+ }
+ window.scrollTo(0,0)
+ init()
+}
+$('#newQuiz').onclick=newQuiz
 function finalScore(panel){
  const missed=state.final.filter(row=>!row.ok),score=state.size-missed.length
- panel.innerHTML='<h2>Final check complete</h2>'+nums(['This round',score+' / '+state.size],['Best score',(state.best??score)+' / '+state.size])+'<p></p><div class="recapList"></div><button id="allAnswers">View all answers</button><button class="primary" id="retryQuiz">↻ Retry Quiz</button><button class="primary" id="nextQuiz">New Quiz</button>'
+ panel.innerHTML='<h2>Final check complete</h2>'+nums(['This round',score+' / '+state.size],['Best score',(state.best??score)+' / '+state.size])+'<button class="primary" id="nextQuiz">New Quiz · 15 different stocks</button><p></p><div class="recapList"></div><button id="allAnswers">View all answers</button><button class="primary" id="retryQuiz">↻ Retry Quiz</button>'
  panel.querySelector('p').textContent=score===state.size?'You got all '+state.size+'. Great work!':'Here are the tickers you missed in this quiz.'
  if(!state.practice&&state.mastery===1000)panel.querySelector('p').textContent='All 1,000 mastered! Keep practicing with another quiz.'
  else if(!state.practice&&!state.second&&state.spCount===500)panel.querySelector('p').textContent='S&P 500 mastered! The next 500 are unlocked.'
@@ -222,7 +216,7 @@ function finalScore(panel){
   panel.querySelector('h2').textContent=state.improved?'New best score!':'Retry complete'
   panel.querySelector('p').textContent=state.improved?'Your new best counts toward mastery.':'Your previous best still counts toward mastery.'
  }
- $('#nextQuiz').onclick=()=>{window.scrollTo(0,0);init()}
+ $('#nextQuiz').onclick=newQuiz
  $('#retryQuiz').onclick=()=>chooseMode(retryQuiz)
  for(const item of missed){
   const row=document.createElement('div')
@@ -233,7 +227,7 @@ function finalScore(panel){
   row.lastChild.textContent='Missed'
   panel.querySelector('.recapList').append(row)
  }
- panel.querySelector('button').onclick=stats
+ $('#allAnswers').onclick=stats
  window.scrollTo(0,0)
 }
 function updateHint(level,clue=''){
@@ -246,6 +240,7 @@ function updateHint(level,clue=''){
 function render(reveal=false){
  updateHint(state.clue?.level||0,state.clue?.text)
  const {ticker,day,size,phase}=state,last=state.answer,done=phase==='complete'&&!reveal
+ $('#newQuiz').hidden=done
  const group=state.second?'Next 500':'S&P 500'
  const amount=state.second?state.mastery-state.spCount:state.spCount
  $('#pool').textContent=group+' · '+amount+'/500'
@@ -340,10 +335,5 @@ async function submit(action){
  finally{busy=false}}
 $('form').onsubmit=e=>{e.preventDefault();if($('#answer').value.trim())submit('guess')}
 $('#hint').onclick=()=>submit('hint')
-init().then(()=>{
- if(window.pagesQuiz&&location.hash==='#reset'){
-  history.replaceState(null,'',location.pathname+location.search)
-  showHistory()
- }
-})
+init()
 window.addEventListener('pageshow',event=>{if(event.persisted)init()})

@@ -110,6 +110,16 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(retry(7).mastery,13)
  assert.equal((await api.load()).mastery,13)
  assert.equal(api.results()[0].final.filter(r=>r.ok).length,13)
+ // Even when the only unmastered ticker was just missed, avoid immediate repeats.
+ const seenRound=tickers=>({focused:true,items:tickers.map(ticker=>({ticker,ok:true})),
+  final:tickers.map(ticker=>({ticker,ok:ticker!==sp[0]})),misses:0})
+ store['tickerIQ-v1']=JSON.stringify({'2026-01-01':seenRound(sp.slice(15)),'2026-01-02':seenRound(sp.slice(0,15))})
+ s=await api.load()
+ for(let i=0;i<15;i++){
+  assert(!sp.slice(0,15).includes(s.ticker))
+  s=play(catalog[s.ticker][0])
+ }
+ assert.equal(new Set(s.items.map(r=>r.ticker)).size,15)
  const finals=sp.slice(1).map(ticker=>({ticker,ok:true}))
  const history={'2026-01-01':{items:[],final:finals}}
  store['tickerIQ-v1']=JSON.stringify(history)

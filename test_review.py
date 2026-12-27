@@ -197,7 +197,11 @@ class Review(unittest.TestCase):
             self.assertEqual(retry(8)['best'],10)
             self.assertTrue(retry(12)['improved'])
             self.assertFalse(retry(12)['improved'])
-            self.assertEqual(retry(6)['mastery'],12)
+            self.assertEqual(retry(6)['mastery'],15)
+            self.assertEqual(retry(6)['perfectSP'],0)
             server.history=json.loads(server.save.read_text())
             self.assertEqual(server.mastered(),set(deck[:12]))
             self.assertEqual(sum(r['ok'] for r in list(server.results())[0]['final']),12)
+
+            self.assertEqual(retry(15)['perfectSP'],1)
+            self.assertEqual(retry(15)['perfectSP'],1)

@@ -1,6 +1,6 @@
 # TickerIQ
 
-A daily ticker-symbol quiz with 15 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Only a higher completed retry replaces the quiz result used for mastery. Ties preserve the earlier result.
+A daily ticker-symbol quiz with 15 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Mastery counts distinct stocks in completed quizzes. The perfect S&P 500 quiz count includes each all-S&P quiz whose best completed score is 100% once. Ties preserve the earlier result.
 
 ## Run locally
 
@@ -8,11 +8,11 @@ Use Python 3.9+ with time zone data and curl. From the project directory, run `p
 
 Open [TickerIQ](http://localhost:8765/) in your browser. For phone access, connect to the same Wi-Fi and use the computer's LAN IP address on port 8765. The server listens on all interfaces and shares progress across devices without authentication. Use it on a trusted network.
 
-Reopen to resume an unfinished round, even across midnight. After Final Check, reopen or select New Quiz to start another set. Scores are stored locally in `progress.json` and excluded from Git.
+Reopen to resume an unfinished round, even across midnight. Finishing Final Check loads the next set automatically. Only an explicit retry replays a completed quiz. Scores are stored locally in `progress.json` and excluded from Git.
 
 ## Data and audio
 
-The first pool covers 500 distinct S&P 500 companies, checked against [SPY holdings](https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx) on December 23, 2026. GOOG, FOX and NWS each represent their company once. Each ticker passed in Final Check counts once. Coverage counts each answered ticker once, including misses. New quizzes use unseen S&P tickers first. After the 500th, the same quiz continues into the next 500. The other 500 come from a December 15, 2026 [CompaniesMarketCap](https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/) snapshot. The website uses a daily [TradingView](https://www.tradingview.com/) snapshot. [Stock Analysis](https://stockanalysis.com/) supplies prices and trailing P/E when available. Quotes may be delayed.
+The first pool covers 500 distinct S&P 500 companies, checked against [SPY holdings](https://www.ssga.com/us/en/intermediary/library-content/products/fund-data/etfs/us/holdings-daily-us-en-spy.xlsx) on December 23, 2026. GOOG, FOX and NWS each represent their company once. Coverage counts each answered ticker once, including misses. New quizzes use unseen S&P tickers first. After the 500th, the same quiz continues into the next 500. The other 500 come from a December 15, 2026 [CompaniesMarketCap](https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/) snapshot. The website uses a daily [TradingView](https://www.tradingview.com/) snapshot. [Stock Analysis](https://stockanalysis.com/) supplies prices and trailing P/E when available. Quotes may be delayed.
 
 The Kokoro Heart voice spells each multi-letter ticker in a single take. Single-letter tickers use the individually cleaned letter recordings. To regenerate multi-letter WAV files from the local model, run `python3 record_tickers.py`. No model download is needed to play. The optional voice_assets.py generator uses local ONNX assets, NumPy and ONNX Runtime. Space Grotesk is bundled under the SIL Open Font License in dist/OFL.txt.
 

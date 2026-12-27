@@ -142,3 +142,13 @@ main:has(#result:not([hidden])){padding:24px 0}
 #newQuiz:hover{background:#102521}
 #newQuiz[hidden]{display:none}
 @media(max-width:390px){#newQuiz{padding:8px;font-size:12px}footer{padding:0 2vw}}
+
+.historyTabs,.lastActions{display:flex;gap:8px}
+.historyTabs button{flex:1;border:1px solid var(--line);border-radius:9px;font-size:14px}
+.historyTabs [aria-pressed=true]{color:var(--mint);background:#13312c;border-color:#337966}
+#lookup[hidden]{display:none}
+#lastScore{margin-bottom:18px;padding:14px;border-radius:14px;background:#0b1219;color:var(--mint)}
+#lastScore .recapList{max-height:18svh;overflow:auto;margin:6px 0}
+#chooser .lastActions button{font:600 13px system-ui;padding:9px 5px;justify-content:center;margin:4px 0 0}
+#chooser #startTotals{color:var(--mint)}
+#chooser #nextQuiz{background:var(--mint);color:#071812;font-size:16px;justify-content:center;padding:12px}

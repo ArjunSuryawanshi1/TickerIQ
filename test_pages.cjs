@@ -51,7 +51,8 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(api.results()[0].final.filter(r=>r.ok).length,14)
  assert.equal(api.answer({session:s.session,practice:true,ticker:first,guess:catalog[first][0]}).answer.ok,true)
  assert(api.answer({session:s.session,practice:true,ticker:first,action:'hint'}).blocked)
- assert.equal(s.mastery,14)
+ assert.equal(s.mastery,15)
+ assert.equal(s.perfectSP,0)
  const [sp,other]=json('pools.json')
  assert(s.items.every(r=>sp.includes(r.ticker)))
  s=next
@@ -60,6 +61,8 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  const resumed=await api.load()
  assert.equal(resumed.ticker,s.ticker)
  assert.equal(resumed.final.length,7)
+ assert.equal(resumed.mastery,15)
+ assert.equal(resumed.perfectSP,0)
  for(let i=7;i<15;i++)s=play(catalog[s.ticker][0])
  assert.equal(s.phase,'complete')
  // Exercise the shared browser checkpoint code against both history APIs.
@@ -89,7 +92,8 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(fresh.day,s.day)
  assert.equal(fresh.items.length,0)
  assert.equal(api.results().length,2)
- assert.equal(fresh.mastery,29)
+ assert.equal(fresh.mastery,30)
+ assert.equal(fresh.perfectSP,1)
  function retry(n){
   const retryAnswers=Object.fromEntries(s.items.map(({ticker},i)=>[ticker,i<n?catalog[ticker][0]:'wrong']))
   const ticker=s.items.at(-1).ticker
@@ -97,7 +101,8 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  }
  assert.equal(retry(15).best,15)
  assert.equal(retry(8).improved,false)
- assert.equal((await api.load()).mastery,29)
+ assert.equal((await api.load()).mastery,30)
+ assert.equal((await api.load()).perfectSP,1)
  const legacy=sp.slice(0,19).map(ticker=>({ticker,ok:true}))
  store['tickerIQ-v1']=JSON.stringify({[date]:{focused:true,items:legacy,misses:0,final:[]}})
  s=await api.load()
@@ -109,10 +114,12 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(retry(9).best,10)
  assert.equal(retry(13).improved,true)
  assert.equal(retry(13).improved,false)
- assert.equal(retry(7).mastery,13)
- assert.equal((await api.load()).mastery,13)
+ assert.equal(retry(7).mastery,15)
+ assert.equal((await api.load()).mastery,15)
  assert.equal(api.results()[0].final.filter(r=>r.ok).length,13)
  // Even when the only unmastered ticker was just missed, avoid immediate repeats.
+ assert.equal(retry(15).perfectSP,1)
+ assert.equal(retry(15).perfectSP,1)
  const seenRound=tickers=>({focused:true,items:tickers.map(ticker=>({ticker,ok:true})),
   final:tickers.map(ticker=>({ticker,ok:ticker!==sp[0]})),misses:0})
  store['tickerIQ-v1']=JSON.stringify({'2026-01-01':seenRound(sp.slice(15)),'2026-01-02':seenRound(sp.slice(0,15))})

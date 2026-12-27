@@ -19,6 +19,18 @@ def mastered(before=None):
             for r in rows if r['ticker'] in stocks and r.get('final',{}).get('ok')
             and not r['final'].get('misses')}
 
+def progress_counts():
+    completed=set()
+    perfect=0
+    for rows in history.values():
+        final=[r for r in rows if 'final' in r]
+        if len(final)<DAILY_SIZE and not len(final)==len(rows)==10:
+            continue
+        completed.update(r['ticker'] for r in final if r['ticker'] in stocks)
+        if all(r['ticker'] in sp500 and r['final']['ok'] and not r['final'].get('misses') for r in final):
+            perfect+=1
+    return dict(mastery=len(completed),perfectSP=perfect)
+
 def deck(day):
     known=mastered(day)
     seen={r['ticker']:d for d in sorted(history) if d<str(day) for r in history[d] if not r.get('attempt')}
@@ -182,7 +194,7 @@ def state(day):
     known=mastered()
     seen={r['ticker'] for d,records in history.items() if d<=str(day)
           for r in records if not r.get('attempt') and r['ticker'] in stocks}
-    return dict(mastery=len(known),spCount=len(known & sp500),second=sp500<=seen,
+    return dict(**progress_counts(),spCount=len(known & sp500),second=sp500<=seen,
                 spSeen=len(seen & sp500),seenCount=len(seen),
                 session=str(day),day=str(day)[:10],phase=phase,final=final,size=DAILY_SIZE,deferred=0,items=items,reviewed=[],ticker=current,misses=misses,recap=recap,
                 remaining=len({r['ticker'] for r in pending}),carry=0,
@@ -268,7 +280,7 @@ def score_retry(day,answers):
             row['final']=dict(row['final'],ok=ok,misses=int(not ok))
         persist()
     known=mastered()
-    return dict(best=max(best,len(wins)),improved=improved,mastery=len(known),spCount=len(known & sp500))
+    return dict(best=max(best,len(wins)),improved=improved,**progress_counts(),spCount=len(known & sp500))
 
 def ticker_audio(symbol):
     if symbol not in stocks:

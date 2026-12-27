@@ -70,6 +70,16 @@ window.pagesQuiz=(()=>{
   if(owners.has(g))return owners.get(g).size===1&&owners.get(g).has(t)
   return [...forms,full].some(k=>(owners.get(k)?.size||0)<=1&&near(g,k))
  }
+ function progressCounts(history){
+  const completed=new Set(),sp=new Set(pools[0])
+  let perfectSP=0
+  for(const {items,final} of Object.values(history)){
+   if(final.length<size&&!(items.length===10&&final.length===10))continue
+   for(const r of final)if(catalog[r.ticker])completed.add(r.ticker)
+   if(final.every(r=>r.ok&&sp.has(r.ticker)))perfectSP++
+  }
+  return {mastery:completed.size,perfectSP}
+ }
  function snapshot(history,date=active(history)){
   const known=new Set(),seen=new Map()
   for(const d of Object.keys(history).sort()){
@@ -95,7 +105,7 @@ window.pagesQuiz=(()=>{
   const pending=items.filter(x=>!x.ok||x.needsRetry).sort((a,b)=>a.order-b.order)
   const phase=items.length<size?'daily':pending.length?'review':final.length<size?'final':'complete'
   const ticker=phase==='daily'?deck[items.length]:phase==='review'?pending[0].ticker:phase==='final'?round.order[final.length]:null
-  return {mastery:known.size,spCount,spSeen,seenCount:seen.size,second,session:date,day:date.slice(0,10),phase,ticker,size,items,final,misses,remaining:pending.length,
+  return {...progressCounts(history),spCount,spSeen,seenCount:seen.size,second,session:date,day:date.slice(0,10),phase,ticker,size,items,final,misses,remaining:pending.length,
    recap:items.filter(x=>x.missed||x.hinted).map(x=>({...x,solved:x.ok&&!x.needsRetry})),days:new Set(Object.keys(history).map(d=>d.slice(0,10))).size,
    right:Object.values(history).reduce((n,d)=>n+d.items.filter(r=>r.ok).length,0)}
  }
@@ -138,8 +148,8 @@ window.pagesQuiz=(()=>{
     round.final=graded
     localStorage.setItem(key,JSON.stringify(h))
    }
-   const {mastery,spCount}=snapshot(h,id)
-   return {answer:record,best:Math.max(previous,score),improved,mastery,spCount}
+   const {mastery,perfectSP,spCount}=snapshot(h,id)
+   return {answer:record,best:Math.max(previous,score),improved,mastery,perfectSP,spCount}
   }
   const d=h[id]??={shortened:true,focused:true,items:[],final:[],misses:0}
   if(isFinal)d.final.push(record)

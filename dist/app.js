@@ -37,16 +37,19 @@ const dialog=$('dialog')
 function modal(title,body){$('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After all 15 stocks, retry every ticker you needed a hint for, even if you got it right. Review, Final Check and Retry Quiz have no hints. Then take one final check of these 15 tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Each correct one-try Final Check answer adds a stock to your mastered total once. Only your highest completed score for each quiz counts toward mastery. Ties keep your earlier result. Answer all 500 S&amp;P tickers to unlock the next 500. Misses count toward coverage. Only correct Final Check answers count toward mastery. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
+$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After all 15 stocks, retry every ticker you needed a hint for, even if you got it right. Review, Final Check and Retry Quiz have no hints. Then take one final check of these 15 tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Mastery counts unique stocks in completed quizzes, including misses. Each S&amp;P 500 quiz with a best score of 100% counts once. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
 $('#source').onclick=()=>modal('Market data','<p>The first 500 are S&amp;P 500 companies as of December 23, 2026, one ticker per company. The next 500 come from the original <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/">market cap list</a>.</p><p>Prices and trailing P/E are delayed snapshots from TradingView or Stock Analysis. Unavailable quotes use the catalog price.</p>')
 const nums=(...pairs)=>'<div class="numbers">'+pairs.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
-function stats(){if(!state)return
-modal('Your stats',nums(['S&P 500',state.spCount+'/500'],['Next 500',state.mastery-state.spCount+'/500'])+'<p>'+state.mastery+' of 1,000 mastered · '+Number((state.mastery/10).toFixed(1))+'% · '+state.days+' days played</p><p>Pass a stock in Final Check to master it. Each stock counts once.</p>'+'<p>Quiz answers</p>'+(state.items.length?'':'<p>Submit your first answer to start your review.</p>'))
-for(const r of state.items){let line=document.createElement('div');line.className='review';line.innerHTML='<b></b><span></span>';line.firstChild.textContent=r.ticker;line.lastChild.textContent=r.name+(r.price?' · $'+r.price+' · P/E '+r.pe:'')+(r.ok?'':' · Retry');$('article').append(line)}}
+function totals(){
+ return nums(['Mastery',state.mastery+'/1,000'],['S&P 500 · 100% quizzes',state.perfectSP])
+}
+function stats(round=state){
+ modal('Quiz answers',totals()+'<p>Each stock in a completed quiz counts once toward mastery.</p>')
+for(const r of round.items){let line=document.createElement('div');line.className='review';line.innerHTML='<b></b><span></span>';line.firstChild.textContent=r.ticker;line.lastChild.textContent=r.name+(r.price?' · $'+r.price+' · P/E '+r.pe:'')+(r.ok?'':' · Retry');$('article').append(line)}}
 async function showHistory(){
  if(!state)return
- modal('Quiz history',nums(['S&P 500 seen',state.spSeen+'/500'],['Next 500 seen',(state.seenCount-state.spSeen)+'/500'])+
-  '<p id="summary"></p><input id="lookup" type="search" placeholder="Search by ticker or company" aria-label="Search quiz history"><div id="historyList">Loading…</div>')
+ modal('History',totals()+
+  '<p id="summary"></p><div class="historyTabs"><button id="stocksTab" aria-pressed="true">All stocks</button><button id="roundsTab" aria-pressed="false">Quiz scores</button></div><input id="lookup" type="search" placeholder="Search by ticker or company" aria-label="Search quiz history"><div id="historyList">Loading…</div>')
  const list=$('#historyList'),search=$('#lookup')
  try{
   const rounds=window.pagesQuiz?pagesQuiz.results():await (await fetch('/api/history')).json()
@@ -62,7 +65,19 @@ async function showHistory(){
     scores.set(r.ticker,entry)
    }
   }
-  $('#summary').textContent=state.seenCount+' of 1,000 tickers seen · '+state.mastery+' mastered. Each quiz keeps its best completed score.'
+  $('#summary').textContent=scores.size+' stocks answered, including unfinished quizzes. Mastery counts each stock once when you finish its quiz.'
+  let byQuiz=false
+  function tab(byRound){
+   byQuiz=byRound
+   $('#stocksTab').setAttribute('aria-pressed',String(!byQuiz))
+   $('#roundsTab').setAttribute('aria-pressed',String(byQuiz))
+   search.hidden=byQuiz
+   search.value=''
+   drawHistory()
+   list.scrollTop=0
+  }
+  $('#stocksTab').onclick=()=>tab(false)
+  $('#roundsTab').onclick=()=>tab(true)
   function row(parent,r,label,pass){
    const line=document.createElement('div')
    line.className='pastRow'
@@ -77,9 +92,9 @@ async function showHistory(){
   function drawHistory(){
    const term=search.value.trim().toLowerCase()
    list.replaceChildren()
-   if(term){
+   if(!byQuiz){
     for(const r of scores.values())if((r.ticker+' '+r.name).toLowerCase().includes(term))
-     row(list,r,r.tries?r.wins+' / '+r.tries+' correct':'Not tested')
+     row(list,r,r.tries?r.wins+' / '+r.tries+' correct':'In progress')
    }else for(const round of rounds){
     if(!round.items.length)continue
     const details=document.createElement('details'),label=document.createElement('summary')
@@ -124,6 +139,7 @@ function chooseMode(start,required=false){
    quizMode=mode
    $('#voice span').textContent=mode
    $('#voice').ariaLabel='Change quiz mode, currently '+mode
+   $('#lastScore').hidden=true
    chooser.close()
    start()
   }
@@ -146,7 +162,7 @@ function showRecap(panel){
  panel.querySelector('p').textContent=state.recap.length?'Missed or hinted · '+state.remaining+' left to practice':'All answers correct on your first try.'
  const button=panel.querySelector('button')
  button.textContent=state.ticker?'Start review':'View all answers'
- button.onclick=state.ticker?()=>{reviewing=true;render();window.scrollTo(0,0);$('#answer').focus({preventScroll:true})}:stats
+ button.onclick=state.ticker?()=>{reviewing=true;render();window.scrollTo(0,0);$('#answer').focus({preventScroll:true})}:()=>stats()
  for(const item of state.recap){
   const row=document.createElement('div')
   row.className='recapRow'
@@ -206,18 +222,18 @@ function newQuiz(){
  init()
 }
 $('#newQuiz').onclick=newQuiz
-function finalScore(panel){
- const missed=state.final.filter(row=>!row.ok),score=state.size-missed.length
- panel.innerHTML='<h2>Final check complete</h2>'+nums(['This round',score+' / '+state.size],['Best score',(state.best??score)+' / '+state.size])+'<button class="primary" id="nextQuiz">New Quiz · 15 different stocks</button><p></p><div class="recapList"></div><button id="allAnswers">View all answers</button><button class="primary" id="retryQuiz">↻ Retry Quiz</button>'
- panel.querySelector('p').textContent=score===state.size?'You got all '+state.size+'. Great work!':'Here are the tickers you missed in this quiz.'
- if(!state.practice&&state.mastery===1000)panel.querySelector('p').textContent='All 1,000 mastered! Keep practicing with another quiz.'
- else if(!state.practice&&state.second&&state.seenCount<500+state.size)panel.querySelector('p').textContent='All 500 S&P tickers covered! The next 500 are unlocked.'
- if(state.practice){
-  panel.querySelector('h2').textContent=state.improved?'New best score!':'Retry complete'
-  panel.querySelector('p').textContent=state.improved?'Your new best counts toward mastery.':'Your previous best still counts toward mastery.'
+function lastScore(round,mode){
+ const panel=$('#lastScore')
+ panel.hidden=false
+ const missed=round.final.filter(row=>!row.ok),score=round.size-missed.length
+ panel.innerHTML='<strong></strong><div class="recapList"></div><button id="nextQuiz">Start new quiz · 15 stocks</button><div class="lastActions"><button id="allAnswers">View answers</button><button id="retryQuiz">Retry last quiz</button></div>'
+ panel.querySelector('strong').textContent='Quiz complete · '+score+'/'+round.size+' ('+Math.round(score*100/round.size)+'%)'+(round.practice?' · Best '+round.best+'/'+round.size:'')
+ $('#nextQuiz').onclick=()=>chooser.querySelector('[data-choice="'+mode+'"]').click()
+ $('#retryQuiz').onclick=()=>{
+  panel.hidden=true
+  $('#startProgress').textContent='Retry last quiz · '+round.size+' stocks'
+  chooseMode(()=>{state=round;retryQuiz()},true)
  }
- $('#nextQuiz').onclick=newQuiz
- $('#retryQuiz').onclick=()=>chooseMode(retryQuiz)
  for(const item of missed){
   const row=document.createElement('div')
   row.className='recapRow'
@@ -227,7 +243,8 @@ function finalScore(panel){
   row.lastChild.textContent='Missed'
   panel.querySelector('.recapList').append(row)
  }
- $('#allAnswers').onclick=stats
+ $('#allAnswers').onclick=()=>stats(round)
+ chooser.scrollTop=0
  window.scrollTo(0,0)
 }
 function updateHint(level,clue=''){
@@ -239,21 +256,20 @@ function updateHint(level,clue=''){
 }
 function render(reveal=false){
  updateHint(state.clue?.level||0,state.clue?.text)
- const {ticker,day,size,phase}=state,last=state.answer,done=phase==='complete'&&!reveal
- $('#newQuiz').hidden=done
+ const {ticker,day,size,phase}=state,last=state.answer
  const group=state.second?'Next 500':'S&P 500'
- const amount=state.second?state.seenCount-state.spSeen:state.spSeen
- $('#pool').textContent=group+' · '+amount+'/500 seen'
- $('#overall').textContent=state.mastery+'/1,000 mastered'
+ const amount=state.perfectSP
+ $('#pool').textContent='S&P 500 · '+amount+' perfect '+(amount===1?'quiz':'quizzes')
+ $('#overall').textContent='Mastery · '+state.mastery+'/1,000'
  $('#meter').value=state.mastery
  const resume=state.items.length||state.misses||state.clue
  $('#saveLocation').textContent=window.pagesQuiz?'Autosaves in this browser':state.practice?'Retry autosaves in this browser':'Autosaves on this Mac'
- $('#startProgress').textContent=resume?'Resume '+(phase==='final'?(state.practice?'Retry · ':'Final Check · ')+(state.final.length+1)+'/'+size:phase==='review'?'review · '+state.remaining+' left':'quiz · '+(state.items.length+1)+'/'+size):'New quiz · '+group+' · '+amount+'/500 seen'
- if(resume)$('#startProgress').textContent+=' · '+group+' · '+amount+'/500 seen'
- const final=reveal?last.isFinal:phase==='final'||done
+ $('#startProgress').textContent=resume?'Resume '+(phase==='final'?(state.practice?'Retry · ':'Final Check · ')+(state.final.length+1)+'/'+size:phase==='review'?'review · '+state.remaining+' left':'quiz · '+(state.items.length+1)+'/'+size):'New quiz · '+group+' · 15 stocks'
+ $('#startTotals').textContent=$('#overall').textContent+'  •  '+$('#pool').textContent
+ const final=reveal?last.isFinal:phase==='final'
  const items=final?state.final:state.items,n=items.length
  $('#date').textContent=new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase()
- const recap=done||(!reveal&&phase==='review'&&!reviewing)
+ const recap=!reveal&&phase==='review'&&!reviewing
  $('main').classList.toggle('recapping',recap)
  if(!recap&&!reveal&&!quizMode){
   $('#play').hidden=true
@@ -263,19 +279,18 @@ function render(reveal=false){
  }
  const review=!final && n===size && ticker && reviewing
  $('#mode').textContent=state.practice?'Retry Quiz':final?'Final check':review?'Review':'Quiz'
- $('#carry').textContent=final&&!done?'One guess per ticker':''
+ $('#carry').textContent=final?'One guess per ticker':''
  $('#count').innerHTML=review?state.remaining+' left':'<strong>'+String(Math.min(size,n+Number(!reveal))).padStart(2,'0')+'</strong> / '+size
  $('#bars').innerHTML=Array.from({length:size},(_,i)=>'<span class="'+(i<n?items[i].ok?'on':'pass':i===n&&!reveal?'on':'')+'"></span>').join('')
- const symbol=done?items.filter(i=>i.ok).length+'/'+size:(reveal?last.ticker:ticker)
+ const symbol=reveal?last.ticker:ticker
  $('#ticker').textContent=symbol;$('#ticker').style.fontSize='min('+Math.min(136,515/symbol.length)+'px,'+Math.min(24,85/symbol.length)+'vw,16vh)'
- $('#label').textContent=done?'SOLVED':reveal?last.ok?'CORRECT':'ANSWER REVEALED':'TICKER SYMBOL'
+ $('#label').textContent=reveal?last.ok?'CORRECT':'ANSWER REVEALED':'TICKER SYMBOL'
  $('.target').classList.toggle('success',Boolean(reveal&&last.ok))
  $('#play').hidden=recap||reveal;$('#answer').value='';$('#feedback').textContent=tries(state.misses)
  if($('#play').hidden)readQuestion(null)
  else presentTicker()
  const r=$('#result');r.hidden=!$('#play').hidden
- if(done){finalScore(r)}
- else if(recap){showRecap(r)}
+ if(recap){showRecap(r)}
  else if(reveal){
  r.innerHTML='<h2></h2>'+nums(['Stock price',''],['P/E ratio',''])+'<small></small>'+(last.needsRetry?'<div class="retry">Hint used · Retry without hints in review.</div>':last.ok?'':'<div class="retry">You’ll see this ticker again.</div>')+'<button class="primary">'+(final?(ticker?'Next ticker':'See final score'):phase==='final'?'Start final check':n===size&&!reviewing?'See recap':ticker?(ticker===last.ticker?'Try again':'Next ticker'):'See results')+icon('arrow')+'</button>'
  r.querySelector('h2').textContent=last.name
@@ -286,13 +301,16 @@ function render(reveal=false){
  r.querySelector('button').onclick=()=>{render();if(!$('#play').hidden)$('#answer').focus({preventScroll:true})}
  r.querySelector('button').focus({preventScroll:true})
  }}
-async function init(){try{
+async function init(completed){try{
+ const previousMode=quizMode
+ $('#lastScore').hidden=true
  quizMode=null
  state=window.pagesQuiz?await pagesQuiz.load():await (await fetch('/api/state',{cache:'no-store'})).json()
  state=await restoreProgress(state)
  reviewing=state.phase==='review'
  $('#result').hidden=true
  render()
+ if(completed)lastScore(completed,previousMode)
 }catch{modal('Quiz unavailable','<p>Check your connection and browser storage, then reload the page.</p>')}}
 async function submit(action){
  if(busy||!state?.ticker||(action==='hint'&&(hintLevel>=3||state.phase!=='daily'||state.practice)))return
@@ -315,8 +333,8 @@ async function submit(action){
   if(state.practice){
    state.retryAnswers[state.ticker]=request.guess
    if(data.best!==undefined){
-    const {best,improved,mastery,spCount}=data
-    Object.assign(state,{best,improved,mastery,spCount})
+    const {best,improved,mastery,perfectSP,spCount}=data
+    Object.assign(state,{best,improved,mastery,perfectSP,spCount})
    }
    state.answer=data.answer
    state.final.push(data.answer)
@@ -328,8 +346,9 @@ async function submit(action){
    state=data
   }
   const missedFinal=data.answer.isFinal&&!data.answer.ok
-  render(!missedFinal)
-  if(missedFinal&&state.ticker)$('#answer').focus({preventScroll:true})
+  if(state.phase==='complete')await init(state)
+  else render(!missedFinal)
+  if(missedFinal&&quizMode&&state.ticker)$('#answer').focus({preventScroll:true})
   tone(data.answer.ok?760:240)
  }
  }catch{$('#feedback').textContent='Connection lost. Please try again.'}

@@ -126,9 +126,10 @@ window.pagesQuiz=(()=>{
   if(practice?s.phase!=='complete'||!s.items.some(r=>r.ticker===t):t!==s.ticker)return {stale:true}
   const [name,price]=catalog[t]
   if(action==='hint'){
-   if(practice||s.phase!=='daily'||![1,2,3].includes(level))return {blocked:true}
+   if(practice||!['daily','review'].includes(s.phase)||![1,2,3].includes(level))return {blocked:true}
    const round=h[id]??={shortened:true,focused:true,items:[],final:[],misses:0}
    round.hintTicker=t
+   round.hintCount=(round.hintCount||0)+1
    localStorage.setItem(key,JSON.stringify(h))
    return {hint:catalog[t][3]?.[level-1]??name.split(' (')[0].split(/\s+/).map(w=>w[0]+'•'.repeat(w.length-1)).join(' ')}
   }
@@ -161,6 +162,9 @@ window.pagesQuiz=(()=>{
    const old=d.items.find(r=>r.ticker===t)
    record.hinted=d.hintTicker===t||Boolean(old?.hinted)
    record.needsRetry=d.hintTicker===t
+   const counter=s.phase==='review'?'reviewHints':'dailyHints'
+   record[counter]=(old?.[counter]||0)+(d.hintCount||0)
+   delete d.hintCount
    delete d.hintTicker
    record.missed=Boolean(old?.missed||d.misses)
    record.order=1+Math.max(0,...d.items.map(r=>r.order))

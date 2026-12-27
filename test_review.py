@@ -178,8 +178,16 @@ class Review(unittest.TestCase):
             for t in (deck[0],deck[-1]):
                 self.assertEqual(s['phase'],'review')
                 self.assertEqual(s['ticker'],t)
-                self.assertTrue(server.record_hint(day,t,1)['blocked'])
+                for level in range(1,4):
+                    self.assertIn('hint',server.record_hint(day,t,level))
+                server.history=json.loads(server.save.read_text())
                 s=solve(t)
+            self.assertEqual(s['remaining'],2)
+            for t in (deck[0],deck[-1]):
+                self.assertEqual(s['ticker'],t)
+                s=solve(t)
+            for field in ('dailyHints','reviewHints'):
+                self.assertEqual(sum(r.get(field,0) for r in s['items']),6)
             self.assertEqual(s['phase'],'final')
             self.assertTrue(server.record_hint(day,s['ticker'],1)['blocked'])
             self.assertTrue(server.record_hint(day,s['ticker'],1,True)['blocked'])

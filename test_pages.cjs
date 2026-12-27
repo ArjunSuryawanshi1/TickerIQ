@@ -36,7 +36,15 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  s=play(catalog[first][0])
  assert.equal(s.ticker,helped)
  assert.equal(s.phase,'review')
- assert(api.answer({ticker:helped,action:'hint'}).blocked)
+ for(let level=1;level<=3;level++){
+  assert.equal(api.answer({ticker:helped,action:'hint',level}).hint,catalog[helped][3][level-1])
+ }
+ s=await api.load()
+ s=play(catalog[helped][0])
+ assert.equal(s.phase,'review')
+ assert.equal(s.ticker,helped)
+ assert.equal(s.items[1].dailyHints,1)
+ assert.equal(s.items[1].reviewHints,3)
  s=play(catalog[helped][0])
  assert.equal(s.phase,'final')
  assert(api.answer({ticker:s.ticker,action:'hint'}).blocked)
@@ -67,6 +75,21 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(s.phase,'complete')
  // Exercise the shared browser checkpoint code against both history APIs.
  const app=fs.readFileSync('dist/app.js','utf8')
+ const controls={}
+ const select=k=>controls[k]??={remove(){this.removed=true}}
+ const choice={state:{items:[{dailyHints:1,reviewHints:3,hinted:true}]},$:select,
+  window:{scrollTo(){}},document:{createElement:()=>({})},quizMode:null,render(){},
+  nums:(...pairs)=>JSON.stringify(pairs)}
+ vm.runInNewContext(app.slice(app.indexOf('function showQuizChoice'),app.indexOf('function updateHint')),choice)
+ const panel={querySelector:select,append(){}}
+ choice.showQuizChoice(panel)
+ assert.match(panel.innerHTML,/Review hints",3/)
+ assert.match(select('p').textContent,/4 hints used across 1 ticker/)
+ select('#later').onclick()
+ assert.equal(choice.state.ready,undefined)
+ assert.equal(select('h2').textContent,'Your quiz is saved')
+ select('.primary').onclick()
+ assert.equal(choice.state.ready,true)
  const checkpoint=app.slice(app.indexOf('const retryKey='),app.indexOf('function retryQuiz()'))
  const fresh=await api.load()
  for(const pages of [true,false]){

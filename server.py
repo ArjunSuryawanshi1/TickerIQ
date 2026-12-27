@@ -210,7 +210,7 @@ def persist():
 
 def record_hint(day,t,level,practice=False):
     current=state(day)
-    if practice or current['phase']!='daily' or current['ticker']!=t:
+    if practice or current['phase'] not in ('daily','review') or current['ticker']!=t:
         return dict(blocked=True)
     rows=history.setdefault(str(day),[])
     row=next((r for r in rows if r['ticker']==t),None)
@@ -218,6 +218,9 @@ def record_hint(day,t,level,practice=False):
         row=dict(ticker=t,attempt=True,ok=False)
         rows.append(row)
     row['hinted']=True
+    row['activeHint']=True
+    counter='reviewHints' if current['phase']=='review' else 'dailyHints'
+    row[counter]=row.get(counter,0)+1
     persist()
     return dict(hint=hints(stocks[t][0])[level-1])
 
@@ -247,7 +250,7 @@ def record_answer(day,t,name,ok,q,wrong=False):
             return dict(wrong=True,misses=count)
         # The third miss reveals the quote and queues this ticker for review.
     hinted=bool(previous and previous.get('hinted'))
-    record=dict(ticker=t,name=name,ok=ok,hinted=hinted,needsRetry=hinted and not review,**q)
+    record=dict(ticker=t,name=name,ok=ok,hinted=hinted,needsRetry=bool(previous and previous.pop('activeHint',not review and hinted)),**q)
     if review:
         record['order']=1+max((r.get('order',0) for r in pending),default=0)
     elif previous is None:

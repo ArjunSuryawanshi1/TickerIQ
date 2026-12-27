@@ -26,7 +26,7 @@ def progress_counts():
         final=[r for r in rows if 'final' in r]
         if len(final)<DAILY_SIZE and not len(final)==len(rows)==10:
             continue
-        completed.update(r['ticker'] for r in final if r['ticker'] in stocks)
+        completed.update(r['ticker'] for r in final if r['ticker'] in stocks and r['final']['ok'] and not r['final'].get('misses'))
         if all(r['ticker'] in sp500 and r['final']['ok'] and not r['final'].get('misses') for r in final):
             perfect+=1
     return dict(mastery=len(completed),perfectSP=perfect)
@@ -64,7 +64,9 @@ def results():
             if 'final' in row:
                 f=row['final']
                 final.append(dict(ticker=row['ticker'],ok=f['ok'] and not f.get('misses')))
-        yield dict(id=key,items=items,final=final)
+        original=[r['originalFinal'] for r in history[key] if 'originalFinal' in r]
+        yield dict(id=key,items=items,final=final,
+                   originalScore=sum(bool(f['ok'] and not f.get('misses')) for f in original) if original else None)
 
 def hints(name):
     words=name.split(' (')[0].split()

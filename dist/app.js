@@ -37,14 +37,14 @@ const dialog=$('dialog')
 function modal(title,body){$('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After all 15 stocks, retry every ticker you needed a hint for, even if you got it right. Review, Final Check and Retry Quiz have no hints. Then take one final check of these 15 tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Mastery counts unique stocks in completed quizzes, including misses. Each S&amp;P 500 quiz with a best score of 100% counts once. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
+$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After all 15 stocks, retry every ticker you needed a hint for, even if you got it right. Review, Final Check and Retry Quiz have no hints. Then take one final check of these 15 tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Mastery counts unique stocks answered correctly in your best completed Final Checks. Each S&amp;P 500 quiz with a best score of 100% counts once. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
 $('#source').onclick=()=>modal('Market data','<p>The first 500 are S&amp;P 500 companies as of December 23, 2026, one ticker per company. The next 500 come from the original <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/">market cap list</a>.</p><p>Prices and trailing P/E are delayed snapshots from TradingView or Stock Analysis. Unavailable quotes use the catalog price.</p>')
 const nums=(...pairs)=>'<div class="numbers">'+pairs.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
 function totals(){
  return nums(['Mastery',state.mastery+'/1,000'],['S&P 500 · 100% quizzes',state.perfectSP])
 }
 function stats(round=state){
- modal('Quiz answers',totals()+'<p>Each stock in a completed quiz counts once toward mastery.</p>')
+ modal('Quiz answers',totals()+'<p>Correct Final Check answers count once per stock.</p>')
 for(const r of round.items){let line=document.createElement('div');line.className='review';line.innerHTML='<b></b><span></span>';line.firstChild.textContent=r.ticker;line.lastChild.textContent=r.name+(r.price?' · $'+r.price+' · P/E '+r.pe:'')+(r.ok?'':' · Retry');$('article').append(line)}}
 async function showHistory(){
  if(!state)return
@@ -65,7 +65,7 @@ async function showHistory(){
     scores.set(r.ticker,entry)
    }
   }
-  $('#summary').textContent=scores.size+' stocks answered, including unfinished quizzes. Mastery counts each stock once when you finish its quiz.'
+  $('#summary').textContent=scores.size+' stocks answered, including unfinished quizzes. Mastery counts correct answers from your best completed quizzes.'
   let byQuiz=false
   function tab(byRound){
    byQuiz=byRound
@@ -102,7 +102,8 @@ async function showHistory(){
     const stamp=new Date(date.slice(0,10)+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})
     const wins=round.final.filter(r=>r.ok).length
     const score=round.final.length?(round.final.length===round.items.length?'Best ':'')+wins+'/'+round.final.length+' correct':round.items.length+' seen'
-    label.textContent=stamp+' · Quiz '+Number(number||1)+' · '+score
+    const original=round.originalScore==null?'':'First '+round.originalScore+'/'+round.final.length+' · '
+    label.textContent=stamp+' · Quiz '+Number(number||1)+' · '+original+score
     if(round.id===state.session&&state.phase!=='complete'&&!state.practice)label.textContent+=' (in progress)'
     details.append(label)
     details.ontoggle=()=>{

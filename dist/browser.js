@@ -40,7 +40,7 @@ window.pagesQuiz=(()=>{
   const h=get()
   return Object.keys(h).sort().reverse().map(id=>{
    const {items,final}=h[id]
-   return {id,items:items.map(({ticker,name,ok,missed,skipped})=>({ticker,name,ok,missed,skipped})),
+   return {id,originalScore:h[id].originalFinal?.filter(r=>r.ok).length,items:items.map(({ticker,name,ok,missed,skipped})=>({ticker,name,ok,missed,skipped})),
     final:final.map(({ticker,ok})=>({ticker,ok}))}
   })
  }
@@ -75,7 +75,7 @@ window.pagesQuiz=(()=>{
   let perfectSP=0
   for(const {items,final} of Object.values(history)){
    if(final.length<size&&!(items.length===10&&final.length===10))continue
-   for(const r of final)if(catalog[r.ticker])completed.add(r.ticker)
+   for(const r of final)if(r.ok&&catalog[r.ticker])completed.add(r.ticker)
    if(final.every(r=>r.ok&&sp.has(r.ticker)))perfectSP++
   }
   return {mastery:completed.size,perfectSP}

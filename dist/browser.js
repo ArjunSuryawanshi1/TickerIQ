@@ -74,24 +74,28 @@ window.pagesQuiz=(()=>{
   const known=new Set(),seen=new Map()
   for(const d of Object.keys(history).sort()){
    if(d>=date)continue
-   for(const r of history[d].items)seen.set(r.ticker,d)
+   for(const r of [...history[d].items,...history[d].final])if(catalog[r.ticker])seen.set(r.ticker,d)
    for(const r of history[d].final)if(r.ok&&catalog[r.ticker])known.add(r.ticker)
   }
-  const second=pools[0].every(t=>known.has(t))
   const previous=Object.keys(history).filter(d=>d<date).sort().at(-1)
   const lastSet=new Set(history[previous]?.final.slice(0,size).map(r=>r.ticker))
-  const deck=pools[Number(second)].filter(t=>!lastSet.has(t)).sort((a,b)=>Number(known.has(a))-Number(known.has(b))||
-    (seen.get(a)||'').localeCompare(seen.get(b)||'')).slice(0,size)
+  const fresh=pools.flat().filter(t=>!seen.has(t))
+  const repeats=pools[1].filter(t=>seen.has(t)&&!lastSet.has(t)).sort((a,b)=>Number(known.has(a))-Number(known.has(b))||
+    seen.get(a).localeCompare(seen.get(b)))
+  const deck=fresh.concat(repeats).slice(0,size)
   const round=history[date]||{items:[],final:[],misses:0}
   for(const r of round.final)if(r.ok&&catalog[r.ticker])known.add(r.ticker)
   const spCount=pools[0].filter(t=>known.has(t)).length
   const {final,misses}=round
   // Keep older answers in History and retain already graded final questions.
   const items=round.order?round.items.filter(r=>round.order.slice(0,size).includes(r.ticker)):round.items.slice(0,size)
+  for(const r of items)if(catalog[r.ticker])seen.set(r.ticker,date)
+  const spSeen=pools[0].filter(t=>seen.has(t)).length
+  const second=spSeen===pools[0].length
   const pending=items.filter(x=>!x.ok||x.needsRetry).sort((a,b)=>a.order-b.order)
   const phase=items.length<size?'daily':pending.length?'review':final.length<size?'final':'complete'
   const ticker=phase==='daily'?deck[items.length]:phase==='review'?pending[0].ticker:phase==='final'?round.order[final.length]:null
-  return {mastery:known.size,spCount,second,session:date,day:date.slice(0,10),phase,ticker,size,items,final,misses,remaining:pending.length,
+  return {mastery:known.size,spCount,spSeen,seenCount:seen.size,second,session:date,day:date.slice(0,10),phase,ticker,size,items,final,misses,remaining:pending.length,
    recap:items.filter(x=>x.missed||x.hinted).map(x=>({...x,solved:x.ok&&!x.needsRetry})),days:new Set(Object.keys(history).map(d=>d.slice(0,10))).size,
    right:Object.values(history).reduce((n,d)=>n+d.items.filter(r=>r.ok).length,0)}
  }

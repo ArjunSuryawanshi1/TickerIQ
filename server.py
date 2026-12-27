@@ -21,11 +21,14 @@ def mastered(before=None):
 
 def deck(day):
     known=mastered(day)
-    pool=pools[int(sp500<=known)]
-    seen={r['ticker']:d for d in sorted(history) if d<str(day) for r in history[d]}
+    seen={r['ticker']:d for d in sorted(history) if d<str(day) for r in history[d] if not r.get('attempt')}
     previous=max((d for d in history if d<str(day)),default=None)
     last_set={r['ticker'] for r in history.get(previous,[])[:DAILY_SIZE] if 'final' in r}
-    return sorted((t for t in pool if t not in last_set),key=lambda t:(t in known,seen.get(t,'')))[:DAILY_SIZE]
+    # Keep a started set stable across reloads and fill the boundary round in order.
+    fresh=[t for pool in pools for t in pool if t not in seen]
+    repeats=sorted((t for t in pools[1] if t in seen and t not in last_set),
+                   key=lambda t:(t in known,seen[t]))
+    return (fresh+repeats)[:DAILY_SIZE]
 
 def active_session():
     last=max(history,default='')
@@ -177,7 +180,10 @@ def state(day):
             recap.append(dict(ticker=t,name=stocks[t][0],solved=row['ok'] and not row.get('needsRetry'),hinted=row.get('hinted',False),
                               skipped=row.get('skipped',False),missed=row.get('missed',False) or row.get('attempt',False)))
     known=mastered()
-    return dict(mastery=len(known),spCount=len(known & sp500),second=sp500<=mastered(day),
+    seen={r['ticker'] for d,records in history.items() if d<=str(day)
+          for r in records if not r.get('attempt') and r['ticker'] in stocks}
+    return dict(mastery=len(known),spCount=len(known & sp500),second=sp500<=seen,
+                spSeen=len(seen & sp500),seenCount=len(seen),
                 session=str(day),day=str(day)[:10],phase=phase,final=final,size=DAILY_SIZE,deferred=0,items=items,reviewed=[],ticker=current,misses=misses,recap=recap,
                 remaining=len({r['ticker'] for r in pending}),carry=0,
                 days=len({k[:10] for k in history}),total=sum(map(len,history.values())),

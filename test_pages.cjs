@@ -45,6 +45,8 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(s.final.filter(x=>x.ok).length,14)
  const next=await api.load()
  assert.equal(next.phase,'daily')
+ assert.equal(next.spSeen,15)
+ assert.equal(next.seenCount,15)
  assert(!s.items.some(r=>r.ticker===next.ticker))
  assert.equal(api.results()[0].final.filter(r=>r.ok).length,14)
  assert.equal(api.answer({session:s.session,practice:true,ticker:first,guess:catalog[first][0]}).answer.ok,true)
@@ -116,10 +118,22 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  store['tickerIQ-v1']=JSON.stringify({'2026-01-01':seenRound(sp.slice(15)),'2026-01-02':seenRound(sp.slice(0,15))})
  s=await api.load()
  for(let i=0;i<15;i++){
-  assert(!sp.slice(0,15).includes(s.ticker))
+  assert(s.second&&other.includes(s.ticker))
+  assert.equal(s.spSeen,500)
+  assert.equal(s.spCount,499)
   s=play(catalog[s.ticker][0])
  }
  assert.equal(new Set(s.items.map(r=>r.ticker)).size,15)
+ store['tickerIQ-v1']=JSON.stringify({'2026-01-01':seenRound(sp.slice(0,495))})
+ s=await api.load()
+ for(let i=0;i<15;i++){
+  assert.equal(s.second,i>=5)
+  assert.equal(s.ticker,i<5?sp[495+i]:other[i-5])
+  s=play(catalog[s.ticker][0])
+  s=await api.load()
+ }
+ assert.equal(s.seenCount,510)
+ assert.equal(s.phase,'final')
  const finals=sp.slice(1).map(ticker=>({ticker,ok:true}))
  const history={'2026-01-01':{items:[],final:finals}}
  store['tickerIQ-v1']=JSON.stringify(history)

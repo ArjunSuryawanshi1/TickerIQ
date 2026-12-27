@@ -114,18 +114,33 @@ class Review(unittest.TestCase):
             self.assertEqual(len(set(fresh)),15)
             self.assertFalse(set(fresh)&set(sp[:15]))
 
-    def test_mastery_gate(self):
+    def test_coverage_gate(self):
         day=date(2026,12,26)
         sp,other=server.pools
         rows=[dict(ticker=t,ok=True,final=dict(ok=True,misses=0)) for t in sp[:-1]+[sp[0],other[0]]]
         with patch.object(server,'history',{'2026-12-20':rows}):
             self.assertEqual(server.state(day)['mastery'],500)
             self.assertEqual(server.state(day)['spCount'],499)
-            self.assertTrue(set(server.deck(day))<=set(sp))
+            self.assertFalse(server.state(day)["second"])
+            self.assertEqual(server.state(day)["spSeen"],499)
             self.assertEqual(server.deck(day)[0],sp[-1])
-            rows.append(dict(ticker=sp[-1],ok=True,final=dict(ok=True,misses=0)))
+            rows.append(dict(ticker=sp[-1],ok=True,final=dict(ok=False,misses=1)))
+            self.assertTrue(server.state(day)['second'])
+            self.assertEqual(server.state(day)['spCount'],499)
             self.assertTrue(set(server.deck(day))<=set(other))
             self.assertNotIn(other[0],server.deck(day))
+
+    def test_full_coverage(self):
+        with patch.object(server,'history',{}):
+            sequence=[]
+            for i in range(67):
+                day=f'2026-01-01~{i:06d}'
+                tickers=server.deck(day)
+                self.assertEqual(len(set(tickers)),15)
+                sequence.extend(tickers)
+                server.history[day]=[dict(ticker=t,ok=True,final=dict(ok=False,misses=1)) for t in tickers]
+            self.assertEqual(sequence[:1000],server.pools[0]+server.pools[1])
+            self.assertEqual(server.mastered(),set())
 
     def test_resume_and_history(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(server,'history',{}), patch.object(server,'save',Path(tmp)/'progress.json'), patch.object(server,'today',return_value=date(2026,12,26)) as clock:

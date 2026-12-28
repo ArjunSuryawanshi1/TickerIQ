@@ -267,16 +267,22 @@ def record_answer(day,t,name,ok,q,wrong=False):
     persist()
     return dict(**state(day),answer=record)
 
+def retry_items(day):
+    rows=history.get(day,[])
+    graded=[r for r in rows if 'final' in r]
+    if len(graded)>=DAILY_SIZE or len(graded)==len(rows)==10:
+        return graded
+    return []
+
 def score_retry(day,answers):
     # Regrade the complete set, never combining wins from different attempts.
-    current=state(day)
-    items=current['items']
-    if (current['phase']!='complete' or day!=max(history) or not isinstance(answers,dict)
+    items=retry_items(day)
+    if (not items or not isinstance(answers,dict)
             or set(answers)!={r['ticker'] for r in items}
             or not all(isinstance(g,str) and g.strip() for g in answers.values())):
         return dict(stale=True)
     wins={r['ticker'] for r in items if match(r['ticker'],answers[r['ticker']],r.get('full',''))}
-    best=sum(r['ok'] for r in current['final'])
+    best=sum(bool(r['final']['ok'] and not r['final'].get('misses')) for r in items)
     improved=len(wins)>best
     if improved:
         for row in items:
@@ -331,7 +337,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path!='/api/answer' or self.headers.get('Content-Type')!='application/json':return self.send_error(400)
         try:
-            b=json.loads(self.rfile.read(min(2048,int(self.headers['Content-Length']))))
+            b=json.loads(self.rfile.read(min(32768,int(self.headers['Content-Length']))))
             t=b['ticker'];action=b['action'];guess=str(b.get('guess','')).strip()
             if action not in ('hint','guess') or (action=='guess' and not guess):return self.send_error(400)
         except Exception:return self.send_error(400)
@@ -340,11 +346,10 @@ class Handler(BaseHTTPRequestHandler):
             day=b.get('session') if practice else active_session()
             if (practice and day not in history) or b.get('session',day)!=day:
                 return self.reply(dict(stale=True))
-            current=state(day)
             if practice:
-                if current['phase']!='complete' or t not in {row['ticker'] for row in current['items']}:
-                    return self.reply(dict(stale=True))
-            elif current['ticker']!=t:return self.reply(dict(stale=True))
+                row=next((r for r in retry_items(day) if r['ticker']==t),None)
+                if not row:return self.reply(dict(stale=True))
+            elif state(day)['ticker']!=t:return self.reply(dict(stale=True))
         name=stocks[t][0]
         if action=='hint':
             level=b.get('level',1)
@@ -353,7 +358,6 @@ class Handler(BaseHTTPRequestHandler):
                 if day!=active_session():return self.reply(dict(blocked=True))
                 return self.reply(record_hint(day,t,level,practice))
         if practice:
-            row=next(row for row in current['items'] if row['ticker']==t)
             ok=match(t,guess,row.get('full',''))
             result={}
             if 'retryAnswers' in b:

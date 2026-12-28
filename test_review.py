@@ -211,6 +211,14 @@ class Review(unittest.TestCase):
             self.assertEqual(server.mastered(),set(deck[:12]))
             self.assertEqual(sum(r['ok'] for r in list(server.results())[0]['final']),12)
 
+            newer=server.active_session()
+            t=server.state(newer)['ticker']
+            server.record_answer(newer,t,server.stocks[t][0],True,{})
+            before=server.state(newer)['ticker']
+            self.assertTrue(server.score_retry(newer,{t:server.stocks[t][0]})['stale'])
             self.assertEqual(retry(15)['perfectSP'],1)
-            self.assertEqual(retry(15)['perfectSP'],1)
-            self.assertEqual(next(server.results())['originalScore'],10)
+            self.assertEqual(retry(8)['best'],15)
+            self.assertEqual(list(server.results())[-1]['originalScore'],10)
+            self.assertEqual(server.active_session(),newer)
+            self.assertEqual(server.state(newer)['ticker'],before)
+            self.assertEqual(server.state(newer)['mastery'],15)

@@ -153,3 +153,6 @@ main:has(#result:not([hidden])){padding:24px 0}
 #chooser #startTotals{color:var(--mint)}
 #chooser #nextQuiz{background:var(--mint);color:#071812;font-size:16px;justify-content:center;padding:12px}
 #later,#study{margin:10px auto;min-height:44px;padding:8px 20px}
+
+#historyList .historyRetry{width:100%;margin:0 0 15px;padding:12px;border-radius:10px;border:1px solid #337966;background:#13312c;color:var(--mint)}
+#historyList .historyRetry:disabled{opacity:.5;cursor:default}

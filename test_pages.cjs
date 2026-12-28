@@ -126,6 +126,32 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(retry(8).improved,false)
  assert.equal((await api.load()).mastery,29)
  assert.equal((await api.load()).perfectSP,1)
+ // Replay the first quiz while a third quiz is underway.
+ s=fresh
+ s=play(catalog[s.ticker][0])
+ const ongoing=s
+ const firstRound=api.results().at(-1)
+ s={...firstRound,session:firstRound.id}
+ assert.equal(retry(15).improved,true)
+ assert.equal(retry(9).best,15)
+ assert.equal(api.results().at(-1).originalScore,14)
+ const afterRetry=await api.load()
+ assert.equal(afterRetry.mastery,30)
+ assert.equal(afterRetry.perfectSP,2)
+ assert.equal(afterRetry.session,ongoing.session)
+ assert.equal(afterRetry.ticker,ongoing.ticker)
+ assert.equal(afterRetry.items.length,1)
+ for(const pages of [true,false]){
+  const context={localStorage,window:pages?window:{},pagesQuiz:api,fetch:async()=>({json:()=>api.results()})}
+  vm.runInNewContext(checkpoint,context)
+  const order=s.items.map(r=>r.ticker)
+  context.state={...s,order,final:[s.final[0]],retryAnswers:{}}
+  context.saveRetry()
+  assert.equal((await context.restoreProgress(ongoing)).ticker,order[1])
+  context.state.final=s.final
+  context.saveRetry()
+  assert.equal((await context.restoreProgress(ongoing)).ticker,ongoing.ticker)
+ }
  const legacy=sp.slice(0,19).map(ticker=>({ticker,ok:true}))
  store['tickerIQ-v1']=JSON.stringify({[date]:{focused:true,items:legacy,misses:0,final:[]}})
  s=await api.load()

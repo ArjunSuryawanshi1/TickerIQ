@@ -10,7 +10,7 @@ Open [TickerIQ](http://localhost:8765/) in your browser. For phone access, conne
 
 Hints work during the first round and review. A hinted ticker returns for an unaided try. The hint summary lets you start Final Check or choose Not now and study the answers. Final Check and retries have no hints.
 
-Reopen to resume an unfinished round, even across midnight. Finishing Final Check loads the next set automatically. Only an explicit retry replays a completed quiz. Scores are stored locally in `progress.json` and excluded from Git.
+Reopen to resume an unfinished round, even across midnight. Finishing Final Check loads the next set automatically. Use History → Quiz scores → Retry quiz to replay any completed set in shuffled order. An unfinished retry resumes in the same browser, and completing it returns you to the current quiz. Only higher scores replace your best. Scores are stored locally in `progress.json` and excluded from Git.
 
 ## Data and audio
 

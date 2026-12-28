@@ -122,8 +122,11 @@ window.pagesQuiz=(()=>{
   const h=get()
   const id=practice?(session||Object.keys(h).sort().at(-1)):active(h)
   if(session&&session!==id)return {stale:true}
-  const s=snapshot(h,id)
-  if(practice?s.phase!=='complete'||!s.items.some(r=>r.ticker===t):t!==s.ticker)return {stale:true}
+  const saved=h[id]
+  if(practice&&(!saved||!(saved.final.length>=size||saved.final.length===10&&saved.items.length===10)||
+     !saved.final.some(r=>r.ticker===t)))return {stale:true}
+  const s=practice?null:snapshot(h,id)
+  if(!practice&&t!==s.ticker)return {stale:true}
   const [name,price]=catalog[t]
   if(action==='hint'){
    if(practice||!['daily','review'].includes(s.phase)||![1,2,3].includes(level))return {blocked:true}
@@ -137,8 +140,8 @@ window.pagesQuiz=(()=>{
   const record={ticker:t,name,ok,isFinal,price,pe:'Unavailable',asof:'Catalog snapshot',...quotes[t]}
   if(practice){
    if(!retryAnswers)return {answer:record}
-   if(id!==Object.keys(h).sort().at(-1)||Object.keys(retryAnswers).length!==size||
-      !s.items.every(r=>typeof retryAnswers[r.ticker]==='string'&&retryAnswers[r.ticker].trim()))return {stale:true}
+   if(Object.keys(retryAnswers).length!==saved.final.length||
+      !saved.final.every(r=>typeof retryAnswers[r.ticker]==='string'&&retryAnswers[r.ticker].trim()))return {stale:true}
    const round=h[id]
    const graded=round.final.map(r=>({...r,ok:match(r.ticker,retryAnswers[r.ticker])}))
    const score=graded.filter(r=>r.ok).length
@@ -149,7 +152,7 @@ window.pagesQuiz=(()=>{
     round.final=graded
     localStorage.setItem(key,JSON.stringify(h))
    }
-   const {mastery,perfectSP,spCount}=snapshot(h,id)
+   const {mastery,perfectSP,spCount}=snapshot(h)
    return {answer:record,best:Math.max(previous,score),improved,mastery,perfectSP,spCount}
   }
   const d=h[id]??={shortened:true,focused:true,items:[],final:[],misses:0}

@@ -168,3 +168,7 @@ main:has(#result:not([hidden])){padding:24px 0}
 #reverse .hit{color:var(--mint)}
 #reverse .miss{color:#ffad99}
 @media(max-width:500px){#overall{font-size:12px;padding:10px 6px}}
+
+#lengthChoice:not([hidden]){display:flex;gap:8px;margin-bottom:20px}
+#chooser #lengthChoice button{justify-content:center;font:600 14px system-ui;padding:12px 4px;margin:0;text-align:center}
+#chooser #lengthChoice [aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#13312c}

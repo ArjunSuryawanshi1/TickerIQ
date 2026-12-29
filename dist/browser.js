@@ -105,8 +105,8 @@ window.pagesQuiz=(()=>{
   const spSeen=pools[0].filter(t=>seen.has(t)).length
   const second=spSeen===pools[0].length
   const pending=items.filter(x=>!x.ok||x.needsRetry).sort((a,b)=>a.order-b.order)
-  const phase=items.length<size?'daily':pending.length?'review':final.length<size?'final':'complete'
-  const ticker=phase==='daily'?deck[items.length]:phase==='review'?pending[0].ticker:phase==='final'?round.order[final.length]:null
+  const phase=size===5?(final.length===size?'complete':'final'):items.length<size?'daily':pending.length?'review':final.length<size?'final':'complete'
+  const ticker=phase==='daily'?deck[items.length]:phase==='review'?pending[0].ticker:phase==='final'?(size===5?deck:round.order)[final.length]:null
   return {...progressCounts(history),spCount,spSeen,seenCount:seen.size,second,session:date,day:date.slice(0,10),phase,ticker,size,items,final,misses,remaining:pending.length,
    recap:items.filter(x=>x.missed||x.hinted).map(x=>({...x,solved:x.ok&&!x.needsRetry})),days:new Set(Object.keys(history).map(d=>d.slice(0,10))).size,
    right:Object.values(history).reduce((n,d)=>n+d.items.filter(r=>r.ok).length,0)}
@@ -120,7 +120,7 @@ window.pagesQuiz=(()=>{
   }
   d.order=checked.concat(order)
  }
- function answer({action,practice,ticker:t,guess,session,level=1,retryAnswers}){
+ function answer({action,practice,ticker:t,guess,session,level=1,retryAnswers,quick=false}){
   const h=get()
   if(action==='reverse'){
    const row=Object.values(h).flatMap(d=>d.items).find(r=>r.ticker===t)
@@ -134,21 +134,21 @@ window.pagesQuiz=(()=>{
   }
   const id=practice?(session||Object.keys(h).sort().at(-1)):active(h)
   if(session&&session!==id)return {stale:true}
-  const saved=h[id],size=roundSize(saved)
+  const saved=h[id],size=!saved&&quick?5:roundSize(saved)
   if(practice&&(!saved||!(saved.final.length>=size||saved.final.length===10&&saved.items.length===10)||
      !saved.final.some(r=>r.ticker===t)))return {stale:true}
   const s=practice?null:snapshot(h,id)
   if(!practice&&t!==s.ticker)return {stale:true}
   const [name,price]=catalog[t]
   if(action==='hint'){
-   if(practice||!['daily','review'].includes(s.phase)||![1,2,3].includes(level))return {blocked:true}
+   if(practice||size===5||!['daily','review'].includes(s.phase)||![1,2,3].includes(level))return {blocked:true}
    const round=h[id]??={size,shortened:true,focused:true,items:[],final:[],misses:0}
    round.hintTicker=t
    round.hintCount=(round.hintCount||0)+1
    localStorage.setItem(key,JSON.stringify(h))
    return {hint:catalog[t][3]?.[level-1]??name.split(' (')[0].split(/\s+/).map(w=>w[0]+'•'.repeat(w.length-1)).join(' ')}
   }
-  const ok=match(t,guess),isFinal=practice||s.phase==='final'
+  const ok=match(t,guess),isFinal=practice||size===5||s.phase==='final'
   const record={ticker:t,name,ok,isFinal,price,pe:'Unavailable',asof:'Catalog snapshot',...quotes[t]}
   if(practice){
    if(!retryAnswers)return {answer:record}
@@ -168,6 +168,7 @@ window.pagesQuiz=(()=>{
    return {answer:record,best:Math.max(previous,score),improved,mastery,completed,spCount}
   }
   const d=h[id]??={size,shortened:true,focused:true,items:[],final:[],misses:0}
+  if(size===5)d.items.push({...record})
   if(isFinal)d.final.push(record)
   else{
    if(!ok&&++d.misses<3){

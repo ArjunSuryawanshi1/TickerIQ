@@ -231,3 +231,28 @@ class Review(unittest.TestCase):
             self.assertEqual(server.active_session(),newer)
             self.assertEqual(server.state(newer)['ticker'],before)
             self.assertEqual(server.state(newer)['completed'],20)
+
+    def test_quick_quiz(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(server,'history',{}), patch.object(server,'save',Path(tmp)/'progress.json'):
+            day=server.active_session()
+            answers={}
+            for i in range(5):
+                t=server.state(day)['ticker']
+                answers[t]=server.stocks[t][0]
+                s=server.record_answer(day,t,answers[t],i!=0,{},wrong=i==0,quick=True)
+                server.history=json.loads(server.save.read_text())
+                self.assertEqual(s['size'],5)
+                self.assertEqual(len(s['final']),i+1)
+                if i<4:
+                    self.assertEqual(server.active_session(),day)
+                    self.assertEqual(s['phase'],'final')
+                    self.assertTrue(server.record_hint(day,s['ticker'],1)['blocked'])
+                    self.assertEqual(s['completed'],0)
+            self.assertEqual(s['phase'],'complete')
+            self.assertEqual(s['completed'],4)
+            self.assertEqual(len(answers),5)
+            self.assertTrue(next(server.results())['complete'])
+            fresh=server.state(server.active_session())
+            self.assertEqual(fresh['size'],20)
+            self.assertNotIn(fresh['ticker'],answers)
+            self.assertEqual(server.score_retry(day,answers)['best'],5)

@@ -190,7 +190,12 @@ def state(day):
                 and r.get('missDay')==str(day)),default=0)
     phase='daily' if len(items)<size else 'review'
     final=[]
-    if current is None:
+    if size==5:
+        final=[r['final'] for r in items]
+        phase='complete' if len(final)==size else 'final'
+        if phase=='complete':current=None
+        pending=[]
+    elif current is None:
         order=items.copy()
         random.Random('final-'+str(day)).shuffle(order)
         final=[dict(row['final'],ok=row['final']['ok'] and not row['final']['misses']) for row in order if 'final' in row]
@@ -238,8 +243,13 @@ def record_hint(day,t,level,practice=False):
     persist()
     return dict(hint=hints(stocks[t][0])[level-1])
 
-def record_answer(day,t,name,ok,q,wrong=False):
+def record_answer(day,t,name,ok,q,wrong=False,quick=False):
     items=history.setdefault(str(day),[])
+    if (quick and not items) or round_size(items)==5:
+        answer=dict(ticker=t,name=name,ok=ok,isFinal=True,**q)
+        items.append(dict(answer,quizSize=5,final=dict(answer,misses=int(not ok))))
+        persist()
+        return dict(**state(day),answer=answer)
     if state(day)['phase']=='final':
         row=next(r for r in items[:DAILY_SIZE] if r['ticker']==t)
         count=int(not ok)
@@ -383,5 +393,5 @@ class Handler(BaseHTTPRequestHandler):
         ok=action=='guess' and match(t,guess,q.get('full',''))
         with lock:
             if day!=active_session() or state(day)['ticker']!=t:return self.reply(dict(stale=True))
-            self.reply(record_answer(day,t,name,ok,q,wrong=not ok and action=='guess'))
+            self.reply(record_answer(day,t,name,ok,q,wrong=not ok and action=='guess',quick=b.get('quick') is True))
 if __name__=='__main__':ThreadingHTTPServer(('0.0.0.0',8765),Handler).serve_forever()

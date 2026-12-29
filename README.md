@@ -8,7 +8,9 @@ Use Python 3.9+ with time zone data and curl. From the project directory, run `p
 
 Open [TickerIQ](http://localhost:8765/) in your browser. For phone access, connect to the same Wi-Fi and use the computer's LAN IP address on port 8765. The server listens on all interfaces and shares progress across devices without authentication. Use it on a trusted network.
 
-Hints work during the first round and review. A hinted ticker returns for an unaided try. The hint summary lets you start Final Check or choose Not now and study the answers. Final Check and retries have no hints.
+Before starting a new quiz, choose Standard (20 stocks) or Quick Quiz (5 stocks). Quick Quiz is a single pass with one guess per ticker and no hints. It saves progress and supports retries from History.
+
+In Standard, hints work during the first round and review. A hinted ticker returns for an unaided try. The hint summary lets you start Final Check or choose Not now and study the answers. Final Check and retries have no hints.
 
 Reopen to resume an unfinished round, even across midnight. Finishing Final Check loads the next set automatically. Use History → Quiz scores → Retry quiz to replay any completed set in shuffled order. An unfinished retry resumes in the same browser, and completing it returns you to the current quiz. Only higher scores replace your best. Scores are stored locally in `progress.json` and excluded from Git.
 

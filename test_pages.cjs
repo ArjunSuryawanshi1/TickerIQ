@@ -245,5 +245,30 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  s=await api.load()
  assert(s.second&&other.includes(s.ticker))
  assert.equal(s.completed,500)
+ store['tickerIQ-v1']='{}'
+ s=await api.load()
+ const quickId=s.session,quickAnswers={}
+ for(let i=0;i<5;i++){
+  const ticker=s.ticker
+  quickAnswers[ticker]=catalog[ticker][0]
+  assert(api.answer({action:'hint',ticker,quick:true}).blocked)
+  s=api.answer({action:'guess',ticker,quick:true,guess:i?quickAnswers[ticker]:'wrong'})
+  assert.equal(s.size,5)
+  assert.equal(s.final.length,i+1)
+  if(i<4){
+   s=await api.load()
+   assert.equal(s.phase,'final')
+   assert.equal(s.session,quickId)
+   assert.equal(s.completed,0)
+  }
+ }
+ assert.equal(s.phase,'complete')
+ assert.equal(s.completed,4)
+ assert.equal(api.results()[0].complete,true)
+ const standard=await api.load()
+ assert.equal(standard.size,20)
+ assert(!quickAnswers[standard.ticker])
+ assert.equal(api.answer({session:quickId,practice:true,action:'guess',ticker:first,guess:quickAnswers[first],retryAnswers:quickAnswers}).best,5)
+ assert.equal((await api.load()).completed,5)
  console.log('static round and unlock passed')
 })()

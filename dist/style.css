@@ -156,3 +156,15 @@ main:has(#result:not([hidden])){padding:24px 0}
 
 #historyList .historyRetry{width:100%;margin:0 0 15px;padding:12px;border-radius:10px;border:1px solid #337966;background:#13312c;color:var(--mint)}
 #historyList .historyRetry:disabled{opacity:.5;cursor:default}
+#overall,#chooser #startMastery{border:1px solid #337966;border-radius:10px;color:var(--mint);background:#13312c;justify-content:center;padding:10px 12px;font:600 14px system-ui}
+#chooser #startMastery{margin:16px 0 0}
+#overall:hover,#chooser #startMastery:hover{background:#195041}
+#reverse{text-align:center}
+#reverse h3{font:700 clamp(24px,5vw,34px)/1.2 Space;overflow-wrap:anywhere;margin:24px 0}
+#reverse progress{width:100%;accent-color:var(--mint);margin:16px 0 5px;height:9px}
+#reverse input{text-transform:uppercase}
+#reverse button{margin:auto}
+#reverse form .primary:only-child,#reverse>.primary{width:100%}
+#reverse .hit{color:var(--mint)}
+#reverse .miss{color:#ffad99}
+@media(max-width:500px){#overall{font-size:12px;padding:10px 6px}}

@@ -21,15 +21,23 @@ def mastered(before=None):
 
 def progress_counts():
     completed=set()
-    perfect=0
+    reverse=set()
     for rows in history.values():
+        reverse.update(r['ticker'] for r in rows if r.get('reverseOK'))
         final=[r for r in rows if 'final' in r]
         if len(final)<DAILY_SIZE and not len(final)==len(rows)==10:
             continue
         completed.update(r['ticker'] for r in final if r['ticker'] in stocks and r['final']['ok'] and not r['final'].get('misses'))
-        if all(r['ticker'] in sp500 and r['final']['ok'] and not r['final'].get('misses') for r in final):
-            perfect+=1
-    return dict(mastery=len(completed),perfectSP=perfect)
+    return dict(completed=len(completed),mastery=len(completed & reverse))
+
+def reverse_answer(t,guess):
+    row=next((r for rows in history.values() for r in rows if r['ticker']==t and not r.get('attempt')),None)
+    if row is None or t not in stocks:return dict(stale=True)
+    ok=guess.strip().upper().replace('.','-')==t.replace('.','-')
+    if ok and not row.get('reverseOK'):
+        row['reverseOK']=True
+        persist()
+    return dict(ok=ok,**progress_counts())
 
 def deck(day):
     known=mastered(day)
@@ -339,9 +347,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             b=json.loads(self.rfile.read(min(32768,int(self.headers['Content-Length']))))
             t=b['ticker'];action=b['action'];guess=str(b.get('guess','')).strip()
-            if action not in ('hint','guess') or (action=='guess' and not guess):return self.send_error(400)
+            if action not in ('hint','guess','reverse') or (action!='hint' and not guess):return self.send_error(400)
         except Exception:return self.send_error(400)
         with lock:
+            if action=='reverse':return self.reply(reverse_answer(t,guess))
             practice=b.get('practice') is True
             day=b.get('session') if practice else active_session()
             if (practice and day not in history) or b.get('session',day)!=day:

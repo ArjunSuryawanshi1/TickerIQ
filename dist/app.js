@@ -37,11 +37,18 @@ const dialog=$('dialog')
 function modal(title,body){$('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After all 15 stocks, retry every ticker you needed a hint for, even if you got it right. Hints also work in review. Each hint tap is counted, and the ticker comes back until you solve it without a hint. Choose when to start Final Check. Final Check and Retry Quiz have no hints. Then take one final check of these 15 tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Open History → Quiz scores to retry a completed quiz. Only a higher score replaces your best. Mastery counts unique stocks answered correctly in your best completed Final Checks. Each S&amp;P 500 quiz with a best score of 100% counts once. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
+$('#help').onclick=()=>modal('How to play','<p>Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After all 15 stocks, retry every ticker you needed a hint for, even if you got it right. Hints also work in review. Each hint tap is counted, and the ticker comes back until you solve it without a hint. Choose when to start Final Check. Final Check and Retry Quiz have no hints. Then take one final check of these 15 tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Open History → Quiz scores to retry a completed quiz. Only a higher score replaces your best. Completed counts unique correct answers from your best Final Checks. Tap Mastery to see company names and type their tickers. A stock counts toward Mastery once you get it right both ways. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
 $('#source').onclick=()=>modal('Market data','<p>The first 500 are S&amp;P 500 companies as of December 23, 2026, one ticker per company. The next 500 come from the original <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/">market cap list</a>.</p><p>Prices and trailing P/E are delayed snapshots from TradingView or Stock Analysis. Unavailable quotes use the catalog price.</p>')
 const nums=(...pairs)=>'<div class="numbers">'+pairs.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
+function updateTotals(){
+ $('#pool').textContent='Completed · '+state.completed+'/1,000'
+ $('#overall').textContent='Mastery · '+state.mastery+'/1,000 →'
+ $('#meter').value=state.mastery
+ $('#startTotals').textContent=$('#pool').textContent
+ $('#startMastery').textContent=$('#overall').textContent
+}
 function totals(){
- return nums(['Mastery',state.mastery+'/1,000'],['S&P 500 · 100% quizzes',state.perfectSP])
+ return nums(['Completed',state.completed+'/1,000'],['Mastery',state.mastery+'/1,000'])
 }
 function stats(round=state){
  modal('Quiz answers',totals()+'<p>Correct Final Check answers count once per stock.</p>')
@@ -65,13 +72,13 @@ async function showHistory(){
     scores.set(r.ticker,entry)
    }
   }
-  $('#summary').textContent=scores.size+' stocks answered, including unfinished quizzes. Mastery counts correct answers from your best completed quizzes.'
+  $('#summary').textContent=scores.size+' stocks answered, including unfinished quizzes. Mastery requires a correct answer in both directions.'
   let byQuiz=false
   function tab(byRound){
    byQuiz=byRound
    $('#stocksTab').setAttribute('aria-pressed',String(!byQuiz))
    $('#roundsTab').setAttribute('aria-pressed',String(byQuiz))
-   $('#summary').textContent=byQuiz?(state.practice?'Finish your current retry before starting another.':'Retry a completed quiz to improve mastery. Only a higher score changes your best.') : scores.size+' stocks answered, including unfinished quizzes. Mastery counts correct answers from your best completed quizzes.'
+   $('#summary').textContent=byQuiz?(state.practice?'Finish your current retry before starting another.':'Retry a completed quiz to improve mastery. Only a higher score changes your best.') : scores.size+' stocks answered, including unfinished quizzes. Mastery requires a correct answer in both directions.'
    search.hidden=byQuiz
    search.value=''
    drawHistory()
@@ -255,7 +262,7 @@ function lastScore(round,mode){
  $('#retryQuiz').onclick=()=>{
   panel.hidden=true
   $('#startProgress').textContent='Retry last quiz · '+round.size+' stocks'
-  chooseMode(()=>{state=round;retryQuiz()},true)
+  chooseMode(()=>{state={...round,mastery:state.mastery,completed:state.completed};retryQuiz()},true)
  }
  for(const item of missed){
   const row=document.createElement('div')
@@ -311,14 +318,10 @@ function render(reveal=false){
  updateHint(state.clue?.level||0,state.clue?.text)
  const {ticker,day,size,phase}=state,last=state.answer
  const group=state.second?'Next 500':'S&P 500'
- const amount=state.perfectSP
- $('#pool').textContent='S&P 500 · '+amount+' perfect '+(amount===1?'quiz':'quizzes')
- $('#overall').textContent='Mastery · '+state.mastery+'/1,000'
- $('#meter').value=state.mastery
+ updateTotals()
  const resume=state.items.length||state.misses||state.clue
  $('#saveLocation').textContent=window.pagesQuiz?'Autosaves in this browser':state.practice?'Retry autosaves in this browser':'Autosaves on this Mac'
  $('#startProgress').textContent=resume?'Resume '+(phase==='final'?(state.practice?'Retry · ':'Final Check · ')+(state.final.length+1)+'/'+size:phase==='review'?'review · '+state.remaining+' left':'quiz · '+(state.items.length+1)+'/'+size):'New quiz · '+group+' · 15 stocks'
- $('#startTotals').textContent=$('#overall').textContent+'  •  '+$('#pool').textContent
  const final=reveal?last.isFinal:phase==='final'
  const items=final?state.final:state.items,n=items.length
  $('#date').textContent=new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase()
@@ -403,8 +406,8 @@ async function submit(action){
   if(state.practice){
    state.retryAnswers[state.ticker]=request.guess
    if(data.best!==undefined){
-    const {best,improved,mastery,perfectSP,spCount}=data
-    Object.assign(state,{best,improved,mastery,perfectSP,spCount})
+    const {best,improved,mastery,completed,spCount}=data
+    Object.assign(state,{best,improved,mastery,completed,spCount})
    }
    state.answer=data.answer
    state.final.push(data.answer)
@@ -427,3 +430,98 @@ $('form').onsubmit=e=>{e.preventDefault();if($('#answer').value.trim())submit('g
 $('#hint').onclick=()=>submit('hint')
 init()
 window.addEventListener('pageshow',event=>{if(event.persisted)init()})
+
+// This quiz has its own checkpoint and never advances the regular round.
+const reverseKey='tickerIQ-reverse-v1'
+function reverseDeck(rounds,saved){
+ const names=new Map()
+ for(const round of rounds)for(const item of round.items){
+  if(item.name)names.set(item.ticker,item.name)
+ }
+ const run=saved&&saved.order.every(t=>names.has(t))?saved:{order:[],answers:[]}
+ const previous=new Set(run.order)
+ const extra=[...names.keys()].filter(t=>!previous.has(t))
+ for(let i=extra.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[extra[i],extra[j]]=[extra[j],extra[i]]
+ }
+ run.order.push(...extra)
+ return {run,names}
+}
+async function startMastery(){
+ if(!state||busy||dialog.open)return
+ readQuestion(null)
+ modal('Mastery','<div id="reverse">Loading history…</div>')
+ const panel=$('#reverse')
+ try{
+  const rounds=window.pagesQuiz?pagesQuiz.results():await (await fetch('/api/history')).json()
+  if(!panel.isConnected)return
+  const {run,names}=reverseDeck(rounds,JSON.parse(localStorage.getItem(reverseKey)||'null'))
+  const {order,answers}=run
+  if(!order.length){
+   panel.textContent='Answer a ticker in your regular quiz first. Then come back here to practice company names → tickers.'
+   return
+  }
+  const save=()=>localStorage.setItem(reverseKey,JSON.stringify(run))
+  function draw(){
+   const index=answers.length
+   if(index===order.length){
+    localStorage.removeItem(reverseKey)
+    panel.innerHTML=nums(['This round',answers.filter(Boolean).length+'/'+index],['Mastery',state.mastery+'/1,000'])+'<button class="primary">Back to quiz</button><div class="recapList"></div>'
+    panel.querySelector('button').onclick=()=>dialog.close()
+    answers.forEach((ok,i)=>{
+     if(ok)return
+     const row=document.createElement('div')
+     row.className='review'
+     row.textContent=names.get(order[i])+' · '+order[i]
+     panel.lastChild.append(row)
+    })
+    return
+   }
+   const ticker=order[index]
+   panel.innerHTML='<div class="tag">COMPANY → TICKER</div><progress aria-label="Mastery quiz progress"></progress><small></small><h3></h3><form><input required aria-label="Ticker symbol" placeholder="Enter ticker" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"><button class="primary" aria-label="Submit ticker">'+icon('arrow')+'</button></form><p role="status">Get both directions right to master a stock.</p><button class="pause">Save and close</button>'
+   const meter=panel.querySelector('progress'),form=panel.querySelector('form'),input=form.querySelector('input'),note=panel.querySelector('p')
+   meter.max=order.length
+   meter.value=index
+   panel.querySelector('small').textContent=(index+1)+' / '+order.length+' · '+state.mastery+'/1,000 mastered'
+   panel.querySelector('h3').textContent=names.get(ticker)
+   panel.querySelector('.pause').onclick=()=>dialog.close()
+   input.focus()
+   form.onsubmit=async e=>{
+    e.preventDefault()
+    if(input.disabled||!input.value.trim())return
+    input.disabled=true
+    const request={action:'reverse',ticker,guess:input.value.trim()}
+    try{
+     const data=window.pagesQuiz?pagesQuiz.answer(request):await (await fetch('/api/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)})).json()
+     if(typeof data.ok!=='boolean')throw Error()
+     answers.push(data.ok)
+     try{save()}catch(error){answers.pop();throw error}
+     const gained=data.mastery>state.mastery
+     state.mastery=data.mastery
+     state.completed=data.completed
+     updateTotals()
+     meter.value=answers.length
+     note.textContent=(data.ok?(gained?'✓ Mastered':'✓ Correct'):'Correct ticker')+' · '+ticker
+     note.className=data.ok?'hit':'miss'
+     form.replaceChildren()
+     const next=document.createElement('button')
+     next.type='button'
+     next.className='primary'
+     next.textContent=answers.length===order.length?'See results':'Next company →'
+     next.onclick=draw
+     form.append(next)
+     next.focus()
+     tone(data.ok?760:240)
+    }catch{
+     input.disabled=false
+     note.textContent='Could not save. Please try again.'
+    }
+   }
+  }
+  save()
+  draw()
+ }catch{panel.textContent='Could not load your stocks. Check your connection and browser storage.'}
+}
+$('#overall').onclick=startMastery
+$('#startMastery').onclick=startMastery

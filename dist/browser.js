@@ -71,14 +71,13 @@ window.pagesQuiz=(()=>{
   return [...forms,full].some(k=>(owners.get(k)?.size||0)<=1&&near(g,k))
  }
  function progressCounts(history){
-  const completed=new Set(),sp=new Set(pools[0])
-  let perfectSP=0
+  const completed=new Set(),reverse=new Set()
   for(const {items,final} of Object.values(history)){
+   for(const r of items)if(r.reverseOK)reverse.add(r.ticker)
    if(final.length<size&&!(items.length===10&&final.length===10))continue
    for(const r of final)if(r.ok&&catalog[r.ticker])completed.add(r.ticker)
-   if(final.every(r=>r.ok&&sp.has(r.ticker)))perfectSP++
   }
-  return {mastery:completed.size,perfectSP}
+  return {completed:completed.size,mastery:[...completed].filter(t=>reverse.has(t)).length}
  }
  function snapshot(history,date=active(history)){
   const known=new Set(),seen=new Map()
@@ -120,6 +119,16 @@ window.pagesQuiz=(()=>{
  }
  function answer({action,practice,ticker:t,guess,session,level=1,retryAnswers}){
   const h=get()
+  if(action==='reverse'){
+   const row=Object.values(h).flatMap(d=>d.items).find(r=>r.ticker===t)
+   if(!row||!catalog[t])return {stale:true}
+   const ok=guess.trim().toUpperCase().replaceAll('.','-')===t.replaceAll('.','-')
+   if(ok&&!row.reverseOK){
+    row.reverseOK=true
+    localStorage.setItem(key,JSON.stringify(h))
+   }
+   return {ok,...progressCounts(h)}
+  }
   const id=practice?(session||Object.keys(h).sort().at(-1)):active(h)
   if(session&&session!==id)return {stale:true}
   const saved=h[id]
@@ -152,8 +161,8 @@ window.pagesQuiz=(()=>{
     round.final=graded
     localStorage.setItem(key,JSON.stringify(h))
    }
-   const {mastery,perfectSP,spCount}=snapshot(h)
-   return {answer:record,best:Math.max(previous,score),improved,mastery,perfectSP,spCount}
+   const {mastery,completed,spCount}=snapshot(h)
+   return {answer:record,best:Math.max(previous,score),improved,mastery,completed,spCount}
   }
   const d=h[id]??={shortened:true,focused:true,items:[],final:[],misses:0}
   if(isFinal)d.final.push(record)

@@ -119,7 +119,7 @@ class Review(unittest.TestCase):
         sp,other=server.pools
         rows=[dict(ticker=t,ok=True,final=dict(ok=True,misses=0)) for t in sp[:-1]+[sp[0],other[0]]]
         with patch.object(server,'history',{'2026-12-20':rows}):
-            self.assertEqual(server.state(day)['mastery'],500)
+            self.assertEqual(server.state(day)['completed'],500)
             self.assertEqual(server.state(day)['spCount'],499)
             self.assertFalse(server.state(day)["second"])
             self.assertEqual(server.state(day)["spSeen"],499)
@@ -205,8 +205,8 @@ class Review(unittest.TestCase):
             self.assertEqual(retry(8)['best'],10)
             self.assertTrue(retry(12)['improved'])
             self.assertFalse(retry(12)['improved'])
-            self.assertEqual(retry(6)['mastery'],12)
-            self.assertEqual(retry(6)['perfectSP'],0)
+            self.assertEqual(retry(6)['completed'],12)
+            self.assertEqual(retry(6)['mastery'],0)
             server.history=json.loads(server.save.read_text())
             self.assertEqual(server.mastered(),set(deck[:12]))
             self.assertEqual(sum(r['ok'] for r in list(server.results())[0]['final']),12)
@@ -216,9 +216,16 @@ class Review(unittest.TestCase):
             server.record_answer(newer,t,server.stocks[t][0],True,{})
             before=server.state(newer)['ticker']
             self.assertTrue(server.score_retry(newer,{t:server.stocks[t][0]})['stale'])
-            self.assertEqual(retry(15)['perfectSP'],1)
+            self.assertTrue(server.reverse_answer(before,before)['stale'])
+            self.assertEqual(server.reverse_answer(deck[0],'wrong')['mastery'],0)
+            self.assertEqual(server.reverse_answer(deck[0],deck[0].lower())['mastery'],1)
+            self.assertEqual(server.reverse_answer(deck[0],deck[0])['mastery'],1)
+            self.assertEqual(server.reverse_answer(deck[-1],deck[-1])['mastery'],1)
+            self.assertEqual(retry(15)['mastery'],2)
+            server.history=json.loads(server.save.read_text())
+            self.assertEqual(server.state(newer)['mastery'],2)
             self.assertEqual(retry(8)['best'],15)
             self.assertEqual(list(server.results())[-1]['originalScore'],10)
             self.assertEqual(server.active_session(),newer)
             self.assertEqual(server.state(newer)['ticker'],before)
-            self.assertEqual(server.state(newer)['mastery'],15)
+            self.assertEqual(server.state(newer)['completed'],15)

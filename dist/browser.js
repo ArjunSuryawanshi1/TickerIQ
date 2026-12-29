@@ -1,6 +1,7 @@
 // Static GitHub Pages adapter. Only this browser's scores are stored.
 window.pagesQuiz=(()=>{
- const size=15
+ const newSize=20
+ const roundSize=round=>round?(round.size??15):newSize
  const key='tickerIQ-v1'
  const day=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
  const get=()=>JSON.parse(localStorage.getItem(key)||'{}')
@@ -17,6 +18,7 @@ window.pagesQuiz=(()=>{
    owners.get(name).add(t)
   }
   const h=get(),round=h[active(h)]
+  const size=roundSize(round)
   // A longer quiz may have reached 15 answers before its final order was created.
   if(round && round.items.length>=size && !round.order && !round.shortened){
    round.shortened=true
@@ -30,7 +32,7 @@ window.pagesQuiz=(()=>{
   const last=Object.keys(h).sort().at(-1)
   if(last&&h[last].focused){
    const {items,final}=h[last]
-   if(final.length<size&&!(items.length===10&&final.length===10))return last
+   if(final.length<roundSize(h[last])&&!(items.length===10&&final.length===10))return last
   }
   const date=day()
   if(!last||last<date)return date
@@ -40,7 +42,7 @@ window.pagesQuiz=(()=>{
   const h=get()
   return Object.keys(h).sort().reverse().map(id=>{
    const {items,final}=h[id]
-   return {id,originalScore:h[id].originalFinal?.filter(r=>r.ok).length,items:items.map(({ticker,name,ok,missed,skipped})=>({ticker,name,ok,missed,skipped})),
+   return {id,complete:final.length>=roundSize(h[id])||final.length===10&&items.length===10,originalScore:h[id].originalFinal?.filter(r=>r.ok).length,items:items.map(({ticker,name,ok,missed,skipped})=>({ticker,name,ok,missed,skipped})),
     final:final.map(({ticker,ok})=>({ticker,ok}))}
   })
  }
@@ -72,7 +74,7 @@ window.pagesQuiz=(()=>{
  }
  function progressCounts(history){
   const completed=new Set(),reverse=new Set()
-  for(const {items,final} of Object.values(history)){
+  for(const {items,final,size=15} of Object.values(history)){
    for(const r of items)if(r.reverseOK)reverse.add(r.ticker)
    if(final.length<size&&!(items.length===10&&final.length===10))continue
    for(const r of final)if(r.ok&&catalog[r.ticker])completed.add(r.ticker)
@@ -80,6 +82,7 @@ window.pagesQuiz=(()=>{
   return {completed:completed.size,mastery:[...completed].filter(t=>reverse.has(t)).length}
  }
  function snapshot(history,date=active(history)){
+  const size=roundSize(history[date])
   const known=new Set(),seen=new Map()
   for(const d of Object.keys(history).sort()){
    if(d>=date)continue
@@ -87,7 +90,7 @@ window.pagesQuiz=(()=>{
    for(const r of history[d].final)if(r.ok&&catalog[r.ticker])known.add(r.ticker)
   }
   const previous=Object.keys(history).filter(d=>d<date).sort().at(-1)
-  const lastSet=new Set(history[previous]?.final.slice(0,size).map(r=>r.ticker))
+  const lastSet=new Set(history[previous]?.final.map(r=>r.ticker))
   const fresh=pools.flat().filter(t=>!seen.has(t))
   const repeats=pools[1].filter(t=>seen.has(t)&&!lastSet.has(t)).sort((a,b)=>Number(known.has(a))-Number(known.has(b))||
     seen.get(a).localeCompare(seen.get(b)))
@@ -110,7 +113,7 @@ window.pagesQuiz=(()=>{
  }
  function shuffleFinal(d){
   const checked=d.final.map(x=>x.ticker)
-  const order=d.items.slice(0,size).map(x=>x.ticker).filter(t=>!checked.includes(t))
+  const order=d.items.slice(0,roundSize(d)).map(x=>x.ticker).filter(t=>!checked.includes(t))
   for(let i=order.length-1;i>0;i--){
    const j=Math.floor(Math.random()*(i+1))
    ;[order[i],order[j]]=[order[j],order[i]]
@@ -131,7 +134,7 @@ window.pagesQuiz=(()=>{
   }
   const id=practice?(session||Object.keys(h).sort().at(-1)):active(h)
   if(session&&session!==id)return {stale:true}
-  const saved=h[id]
+  const saved=h[id],size=roundSize(saved)
   if(practice&&(!saved||!(saved.final.length>=size||saved.final.length===10&&saved.items.length===10)||
      !saved.final.some(r=>r.ticker===t)))return {stale:true}
   const s=practice?null:snapshot(h,id)
@@ -139,7 +142,7 @@ window.pagesQuiz=(()=>{
   const [name,price]=catalog[t]
   if(action==='hint'){
    if(practice||!['daily','review'].includes(s.phase)||![1,2,3].includes(level))return {blocked:true}
-   const round=h[id]??={shortened:true,focused:true,items:[],final:[],misses:0}
+   const round=h[id]??={size,shortened:true,focused:true,items:[],final:[],misses:0}
    round.hintTicker=t
    round.hintCount=(round.hintCount||0)+1
    localStorage.setItem(key,JSON.stringify(h))
@@ -164,7 +167,7 @@ window.pagesQuiz=(()=>{
    const {mastery,completed,spCount}=snapshot(h)
    return {answer:record,best:Math.max(previous,score),improved,mastery,completed,spCount}
   }
-  const d=h[id]??={shortened:true,focused:true,items:[],final:[],misses:0}
+  const d=h[id]??={size,shortened:true,focused:true,items:[],final:[],misses:0}
   if(isFinal)d.final.push(record)
   else{
    if(!ok&&++d.misses<3){

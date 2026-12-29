@@ -9,7 +9,11 @@ lock=threading.Lock()
 save=Path('progress.json')
 history=json.loads(save.read_text()) if save.exists() else {}
 def today():return datetime.now(ZoneInfo("America/New_York")).date()
-DAILY_SIZE=15
+DAILY_SIZE=20
+
+def round_size(rows):
+    return rows[0].get('quizSize',15) if rows else DAILY_SIZE
+
 pools=json.loads(Path('pools.json').read_text())
 sp500=set(pools[0])
 assert len(sp500)==len(set(pools[1]))==500 and sp500.union(pools[1])==stocks.keys()
@@ -25,7 +29,7 @@ def progress_counts():
     for rows in history.values():
         reverse.update(r['ticker'] for r in rows if r.get('reverseOK'))
         final=[r for r in rows if 'final' in r]
-        if len(final)<DAILY_SIZE and not len(final)==len(rows)==10:
+        if len(final)<round_size(rows) and not len(final)==len(rows)==10:
             continue
         completed.update(r['ticker'] for r in final if r['ticker'] in stocks and r['final']['ok'] and not r['final'].get('misses'))
     return dict(completed=len(completed),mastery=len(completed & reverse))
@@ -48,7 +52,7 @@ def deck(day):
     fresh=[t for pool in pools for t in pool if t not in seen]
     repeats=sorted((t for t in pools[1] if t in seen and t not in last_set),
                    key=lambda t:(t in known,seen[t]))
-    return (fresh+repeats)[:DAILY_SIZE]
+    return (fresh+repeats)[:round_size(history.get(str(day)))]
 
 def active_session():
     last=max(history,default='')
@@ -57,7 +61,7 @@ def active_session():
         # Older mixed quizzes stay in history without reopening them.
         checked=sum('final' in r for r in rows)
         focused='~' in last or [r['ticker'] for r in rows]==deck(last)[:len(rows)]
-        if focused and checked<DAILY_SIZE and not len(rows)==checked==10:
+        if focused and checked<round_size(rows) and not len(rows)==checked==10:
             return last
     day=str(today())
     if last<day:return day
@@ -73,7 +77,7 @@ def results():
                 f=row['final']
                 final.append(dict(ticker=row['ticker'],ok=f['ok'] and not f.get('misses')))
         original=[r['originalFinal'] for r in history[key] if 'originalFinal' in r]
-        yield dict(id=key,items=items,final=final,
+        yield dict(id=key,items=items,final=final,complete=bool(retry_items(key)),
                    originalScore=sum(bool(f['ok'] and not f.get('misses')) for f in original) if original else None)
 
 def hints(name):
@@ -172,29 +176,31 @@ def quote(t):
     except Exception as e: print(t,e,flush=True)
     return q
 def pending_records(day):
-    return [row for row in history.get(str(day),[])[:DAILY_SIZE] if not row['ok'] or row.get('needsRetry')]
+    rows=history.get(str(day),[])
+    return [row for row in rows[:round_size(rows)] if not row['ok'] or row.get('needsRetry')]
 
 def state(day):
     rows=history.get(str(day),[])
-    items=[r for r in rows[:DAILY_SIZE] if not r.get('attempt')]
+    size=round_size(rows)
+    items=[r for r in rows[:size] if not r.get('attempt')]
     pending=pending_records(day)
     queue=sorted(pending,key=lambda r:r.get('order',0))
-    current=deck(day)[len(items)] if len(items)<DAILY_SIZE else (queue[0]['ticker'] if queue else None)
+    current=deck(day)[len(items)] if len(items)<size else (queue[0]['ticker'] if queue else None)
     misses=max((r.get('misses',0) for r in pending if r['ticker']==current
                 and r.get('missDay')==str(day)),default=0)
-    phase='daily' if len(items)<DAILY_SIZE else 'review'
+    phase='daily' if len(items)<size else 'review'
     final=[]
     if current is None:
         order=items.copy()
         random.Random('final-'+str(day)).shuffle(order)
         final=[dict(row['final'],ok=row['final']['ok'] and not row['final']['misses']) for row in order if 'final' in row]
-        phase='complete' if len(final)==DAILY_SIZE else 'final'
+        phase='complete' if len(final)==size else 'final'
         if phase=='final':
             active=next(row for row in order if 'final' not in row)
             current=active['ticker']
             misses=0
     recap=[]
-    if len(items)>=DAILY_SIZE:
+    if len(items)>=size:
         for row in items:
             t=row['ticker']
             if row['ok'] and not row.get('hinted') and not row.get('missed') and not row.get('skipped'):
@@ -206,7 +212,7 @@ def state(day):
           for r in records if not r.get('attempt') and r['ticker'] in stocks}
     return dict(**progress_counts(),spCount=len(known & sp500),second=sp500<=seen,
                 spSeen=len(seen & sp500),seenCount=len(seen),
-                session=str(day),day=str(day)[:10],phase=phase,final=final,size=DAILY_SIZE,deferred=0,items=items,reviewed=[],ticker=current,misses=misses,recap=recap,
+                session=str(day),day=str(day)[:10],phase=phase,final=final,size=size,deferred=0,items=items,reviewed=[],ticker=current,misses=misses,recap=recap,
                 remaining=len({r['ticker'] for r in pending}),carry=0,
                 days=len({k[:10] for k in history}),total=sum(map(len,history.values())),
                 right=sum(r['ok'] for a in history.values() for r in a))
@@ -223,7 +229,7 @@ def record_hint(day,t,level,practice=False):
     rows=history.setdefault(str(day),[])
     row=next((r for r in rows if r['ticker']==t),None)
     if row is None:
-        row=dict(ticker=t,attempt=True,ok=False)
+        row=dict(ticker=t,attempt=True,ok=False,quizSize=round_size(rows))
         rows.append(row)
     row['hinted']=True
     row['activeHint']=True
@@ -241,13 +247,13 @@ def record_answer(day,t,name,ok,q,wrong=False):
         row['final']=dict(ticker=t,name=name,ok=ok,misses=count)
         persist()
         return dict(**state(day),answer=dict(ticker=t,name=name,ok=ok,isFinal=True,**q))
-    review=sum(not r.get('attempt') for r in items)>=DAILY_SIZE
+    review=sum(not r.get('attempt') for r in items)>=round_size(items)
     pending=pending_records(day)
     matches=[r for r in pending if r['ticker']==t]
     previous=next((r for r in items if r['ticker']==t),None)
     if wrong:
         if not review and previous is None:
-            previous=dict(ticker=t,ok=False,attempt=True)
+            previous=dict(ticker=t,ok=False,attempt=True,quizSize=round_size(items))
             items.append(previous)
         target=matches[0] if review else previous
         target['missed']=True
@@ -262,7 +268,7 @@ def record_answer(day,t,name,ok,q,wrong=False):
     if review:
         record['order']=1+max((r.get('order',0) for r in pending),default=0)
     elif previous is None:
-        items.append(record.copy())
+        items.append(dict(record,quizSize=round_size(items)))
     if ok:
         record['solvedOn']=str(day)
     for row in matches:
@@ -278,7 +284,7 @@ def record_answer(day,t,name,ok,q,wrong=False):
 def retry_items(day):
     rows=history.get(day,[])
     graded=[r for r in rows if 'final' in r]
-    if len(graded)>=DAILY_SIZE or len(graded)==len(rows)==10:
+    if len(graded)>=round_size(rows) or len(graded)==len(rows)==10:
         return graded
     return []
 

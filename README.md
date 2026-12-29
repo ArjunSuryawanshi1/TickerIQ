@@ -1,6 +1,6 @@
 # TickerIQ
 
-A daily ticker-symbol quiz with 15 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Completed counts distinct correct tickers in the best completed Final Check of each quiz. History keeps the original score visible after a higher retry. Tap Mastery to practice company names → ticker symbols for every distinct stock in History. Mastery counts stocks passed in both directions. A reverse quiz can be paused and resumed in the same browser without advancing the regular quiz. Ties preserve the earlier result.
+A daily ticker-symbol quiz with 20 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Completed counts distinct correct tickers in the best completed Final Check of each quiz. History keeps the original score visible after a higher retry. Tap Mastery to practice company names → ticker symbols in rounds of up to 20 distinct stocks from History. Mastery counts stocks passed in both directions. A reverse quiz can be paused and resumed in the same browser without advancing the regular quiz. Ties preserve the earlier result.
 
 ## Run locally
 

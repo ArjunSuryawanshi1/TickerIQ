@@ -72,7 +72,7 @@ def results():
         items,final=[],[]
         for row in history[key]:
             if row.get('attempt'):continue
-            items.append({k:row.get(k) for k in ('ticker','name','ok','missed','skipped')})
+            items.append({k:row.get(k) for k in ('ticker','name','ok','missed','skipped','reverseOK')})
             if 'final' in row:
                 f=row['final']
                 final.append(dict(ticker=row['ticker'],ok=f['ok'] and not f.get('misses')))

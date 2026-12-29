@@ -224,6 +224,8 @@ class Review(unittest.TestCase):
             self.assertEqual(retry(20)['mastery'],2)
             server.history=json.loads(server.save.read_text())
             self.assertEqual(server.state(newer)['mastery'],2)
+            passed={r['ticker'] for d in server.results() for r in d['items'] if r['reverseOK']}
+            self.assertEqual(passed,{deck[0],deck[-1]})
             self.assertEqual(retry(8)['best'],20)
             self.assertEqual(list(server.results())[-1]['originalScore'],10)
             self.assertEqual(server.active_session(),newer)

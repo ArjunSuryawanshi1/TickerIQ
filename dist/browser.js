@@ -42,7 +42,7 @@ window.pagesQuiz=(()=>{
   const h=get()
   return Object.keys(h).sort().reverse().map(id=>{
    const {items,final}=h[id]
-   return {id,complete:final.length>=roundSize(h[id])||final.length===10&&items.length===10,originalScore:h[id].originalFinal?.filter(r=>r.ok).length,items:items.map(({ticker,name,ok,missed,skipped})=>({ticker,name,ok,missed,skipped})),
+   return {id,complete:final.length>=roundSize(h[id])||final.length===10&&items.length===10,originalScore:h[id].originalFinal?.filter(r=>r.ok).length,items:items.map(({ticker,name,ok,missed,skipped,reverseOK})=>({ticker,name,ok,missed,skipped,reverseOK})),
     final:final.map(({ticker,ok})=>({ticker,ok}))}
   })
  }

@@ -178,7 +178,22 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(again.answers.length,1)
  const batch=deckContext.reverseDeck(historyRows,{order:[],answers:[],queued:run.queued}).run
  assert.equal(batch.order.length,20)
- assert(!batch.order.some(t=>run.order.includes(t)))
+ const eligible=new Set([...run.order,...batch.order])
+ assert.equal(eligible.size,39)
+ assert(!eligible.has(first))
+ assert(!eligible.has(ongoing.items[0].ticker))
+ const pending=run.order[1],queued=run.queued[0]
+ reverse(pending,pending)
+ reverse(queued,queued)
+ reverse(run.order[2],'wrong')
+ const saved=deckContext.reverseDeck(api.results(),run).run
+ assert.equal(saved.answers.length,1)
+ assert(!saved.order.includes(pending))
+ assert(!saved.queued.includes(queued))
+ assert(saved.order.includes(savedOrder[2]))
+ for(const ticker of eligible)reverse(ticker,ticker)
+ assert.equal(deckContext.reverseDeck(api.results(),null).run.order.length,0)
+ assert.equal(deckContext.reverseDeck(api.results(),{order:[],answers:[],queued:[first]}).run.order.length,0)
  assert.equal(deckContext.reverseDeck([{items:s.items.slice(0,5)}],null).run.order.length,5)
  const legacy=sp.slice(0,19).map(ticker=>({ticker,ok:true}))
  store['tickerIQ-v1']=JSON.stringify({[date]:{focused:true,items:legacy,misses:0,final:[]}})

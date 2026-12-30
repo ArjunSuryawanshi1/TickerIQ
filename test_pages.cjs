@@ -10,7 +10,7 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  let s=await api.load()
  function play(guess){return api.answer({ticker:s.ticker,guess,action:'guess'})}
  assert.equal(new Set(json('pools.json').flat()).size,1000)
- assert.equal(s.size,20)
+ assert.equal(s.size,15)
  const first=s.ticker
  assert.equal(play('wrong').misses,1)
  for(let level=1;level<=3;level++){
@@ -28,7 +28,7 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  const helped=s.ticker
  assert(api.answer({ticker:helped,action:'hint'}).hint)
  s=await api.load()
- for(let i=1;i<20;i++)s=play(catalog[s.ticker][0])
+ for(let i=1;i<15;i++)s=play(catalog[s.ticker][0])
  s=await api.load()
  assert.equal(s.phase,'review')
  assert.equal(s.ticker,first)
@@ -48,35 +48,35 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  s=play(catalog[helped][0])
  assert.equal(s.phase,'final')
  assert(api.answer({ticker:s.ticker,action:'hint'}).blocked)
- for(let i=0;i<20;i++)s=play(i?catalog[s.ticker][0]:'wrong')
+ for(let i=0;i<15;i++)s=play(i?catalog[s.ticker][0]:'wrong')
  assert.equal(s.phase,'complete')
- assert.equal(s.final.filter(x=>x.ok).length,19)
+ assert.equal(s.final.filter(x=>x.ok).length,14)
  const next=await api.load()
  assert.equal(next.phase,'daily')
- assert.equal(next.spSeen,20)
- assert.equal(next.seenCount,20)
+ assert.equal(next.spSeen,15)
+ assert.equal(next.seenCount,15)
  assert(!s.items.some(r=>r.ticker===next.ticker))
- assert.equal(api.results()[0].final.filter(r=>r.ok).length,19)
+ assert.equal(api.results()[0].final.filter(r=>r.ok).length,14)
  assert.equal(api.answer({session:s.session,practice:true,ticker:first,guess:catalog[first][0]}).answer.ok,true)
  assert(api.answer({session:s.session,practice:true,ticker:first,action:'hint'}).blocked)
- assert.equal(s.completed,19)
+ assert.equal(s.completed,14)
  assert.equal(s.mastery,0)
  const [sp,other]=json('pools.json')
  assert(s.items.every(r=>sp.includes(r.ticker)))
  s=next
- for(let i=0;i<20;i++)s=play(catalog[s.ticker][0])
+ for(let i=0;i<15;i++)s=play(catalog[s.ticker][0])
  for(let i=0;i<7;i++)s=play(catalog[s.ticker][0])
  const resumed=await api.load()
  assert.equal(resumed.ticker,s.ticker)
  assert.equal(resumed.final.length,7)
- assert.equal(resumed.completed,19)
+ assert.equal(resumed.completed,14)
  assert.equal(resumed.mastery,0)
- for(let i=7;i<15;i++)s=play(catalog[s.ticker][0])
+ for(let i=7;i<12;i++)s=play(catalog[s.ticker][0])
  assert.equal(api.results()[0].complete,false)
  s=await api.load()
- assert.equal(s.final.length,15)
- assert.equal(s.size,20)
- for(let i=15;i<20;i++)s=play(catalog[s.ticker][0])
+ assert.equal(s.final.length,12)
+ assert.equal(s.size,15)
+ for(let i=12;i<15;i++)s=play(catalog[s.ticker][0])
  assert.equal(api.results()[0].complete,true)
  assert.equal(s.phase,'complete')
  // Exercise the shared browser checkpoint code against both history APIs.
@@ -121,16 +121,16 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(fresh.day,s.day)
  assert.equal(fresh.items.length,0)
  assert.equal(api.results().length,2)
- assert.equal(fresh.completed,39)
+ assert.equal(fresh.completed,29)
  assert.equal(fresh.mastery,0)
  function retry(n){
   const retryAnswers=Object.fromEntries(s.items.map(({ticker},i)=>[ticker,i<n?catalog[ticker][0]:'wrong']))
   const ticker=s.items.at(-1).ticker
   return api.answer({session:s.session,practice:true,ticker,action:'guess',guess:retryAnswers[ticker],retryAnswers})
  }
- assert.equal(retry(20).best,20)
+ assert.equal(retry(15).best,15)
  assert.equal(retry(8).improved,false)
- assert.equal((await api.load()).completed,39)
+ assert.equal((await api.load()).completed,29)
  assert.equal((await api.load()).mastery,0)
  // Replay the first quiz while a third quiz is underway.
  s=fresh
@@ -138,11 +138,11 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  const ongoing=s
  const firstRound=api.results().at(-1)
  s={...firstRound,session:firstRound.id}
- assert.equal(retry(20).improved,true)
- assert.equal(retry(9).best,20)
- assert.equal(api.results().at(-1).originalScore,19)
+ assert.equal(retry(15).improved,true)
+ assert.equal(retry(9).best,15)
+ assert.equal(api.results().at(-1).originalScore,14)
  const afterRetry=await api.load()
- assert.equal(afterRetry.completed,40)
+ assert.equal(afterRetry.completed,30)
  assert.equal(afterRetry.mastery,0)
  assert.equal(afterRetry.session,ongoing.session)
  assert.equal(afterRetry.ticker,ongoing.ticker)
@@ -170,16 +170,16 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  vm.runInNewContext(app.slice(app.indexOf('function reverseDeck'),app.indexOf('async function startMastery')),deckContext)
  const historyRows=api.results()
  const run=deckContext.reverseDeck([...historyRows,...historyRows],null).run
- assert.equal(run.order.length,20)
+ assert.equal(run.order.length,15)
  run.answers.push(true)
  const savedOrder=[...run.order]
  const again=deckContext.reverseDeck(historyRows,JSON.parse(JSON.stringify(run))).run
  assert.deepEqual([...again.order],savedOrder)
  assert.equal(again.answers.length,1)
  const batch=deckContext.reverseDeck(historyRows,{order:[],answers:[],queued:run.queued}).run
- assert.equal(batch.order.length,20)
+ assert.equal(batch.order.length,15)
  const eligible=new Set([...run.order,...batch.order])
- assert.equal(eligible.size,39)
+ assert.equal(eligible.size,29)
  assert(!eligible.has(first))
  assert(!eligible.has(ongoing.items[0].ticker))
  const pending=run.order[1],queued=run.queued[0]
@@ -217,22 +217,22 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
   final:tickers.map(ticker=>({ticker,ok:ticker!==sp[0]})),misses:0})
  store['tickerIQ-v1']=JSON.stringify({'2026-01-01':seenRound(sp.slice(15)),'2026-01-02':seenRound(sp.slice(0,15))})
  s=await api.load()
- for(let i=0;i<20;i++){
+ for(let i=0;i<15;i++){
   assert(s.second&&other.includes(s.ticker))
   assert.equal(s.spSeen,500)
   assert.equal(s.spCount,499)
   s=play(catalog[s.ticker][0])
  }
- assert.equal(new Set(s.items.map(r=>r.ticker)).size,20)
+ assert.equal(new Set(s.items.map(r=>r.ticker)).size,15)
  store['tickerIQ-v1']=JSON.stringify({'2026-01-01':seenRound(sp.slice(0,495))})
  s=await api.load()
- for(let i=0;i<20;i++){
+ for(let i=0;i<15;i++){
   assert.equal(s.second,i>=5)
   assert.equal(s.ticker,i<5?sp[495+i]:other[i-5])
   s=play(catalog[s.ticker][0])
   s=await api.load()
  }
- assert.equal(s.seenCount,515)
+ assert.equal(s.seenCount,510)
  assert.equal(s.phase,'final')
  const finals=sp.slice(1).map(ticker=>({ticker,ok:true}))
  const history={'2026-01-01':{items:[],final:finals}}
@@ -266,7 +266,7 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(s.completed,4)
  assert.equal(api.results()[0].complete,true)
  const standard=await api.load()
- assert.equal(standard.size,20)
+ assert.equal(standard.size,15)
  assert(!quickAnswers[standard.ticker])
  assert.equal(api.answer({session:quickId,practice:true,action:'guess',ticker:first,guess:quickAnswers[first],retryAnswers:quickAnswers}).best,5)
  assert.equal((await api.load()).completed,5)

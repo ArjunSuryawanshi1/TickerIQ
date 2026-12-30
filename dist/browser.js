@@ -1,6 +1,6 @@
 // Static GitHub Pages adapter. Only this browser's scores are stored.
 window.pagesQuiz=(()=>{
- const newSize=20
+ const newSize=15
  const roundSize=round=>round?(round.size??15):newSize
  const key='tickerIQ-v1'
  const day=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'America/New_York'})

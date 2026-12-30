@@ -9,7 +9,7 @@ lock=threading.Lock()
 save=Path('progress.json')
 history=json.loads(save.read_text()) if save.exists() else {}
 def today():return datetime.now(ZoneInfo("America/New_York")).date()
-DAILY_SIZE=20
+DAILY_SIZE=15
 
 def round_size(rows):
     return rows[0].get('quizSize',15) if rows else DAILY_SIZE
@@ -47,7 +47,7 @@ def deck(day):
     known=mastered(day)
     seen={r['ticker']:d for d in sorted(history) if d<str(day) for r in history[d] if not r.get('attempt')}
     previous=max((d for d in history if d<str(day)),default=None)
-    last_set={r['ticker'] for r in history.get(previous,[])[:DAILY_SIZE] if 'final' in r}
+    last_set={r['ticker'] for r in history.get(previous,[]) if 'final' in r}
     # Keep a started set stable across reloads and fill the boundary round in order.
     fresh=[t for pool in pools for t in pool if t not in seen]
     repeats=sorted((t for t in pools[1] if t in seen and t not in last_set),
@@ -251,7 +251,7 @@ def record_answer(day,t,name,ok,q,wrong=False,quick=False):
         persist()
         return dict(**state(day),answer=answer)
     if state(day)['phase']=='final':
-        row=next(r for r in items[:DAILY_SIZE] if r['ticker']==t)
+        row=next(r for r in items[:round_size(items)] if r['ticker']==t)
         count=int(not ok)
         row.pop('finalMisses',None)
         row['final']=dict(ticker=t,name=name,ok=ok,misses=count)

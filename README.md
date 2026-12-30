@@ -1,6 +1,6 @@
 # TickerIQ
 
-A daily ticker-symbol quiz with 20 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Completed counts distinct correct tickers in the best completed Final Check of each quiz. History keeps the original score visible after a higher retry. Tap Mastery to practice company names → ticker symbols in rounds of up to 20 distinct stocks from History. Correct reverse answers permanently leave the Mastery queue, while misses remain eligible. Mastery counts stocks passed in both directions. A reverse quiz can be paused and resumed in the same browser without advancing the regular quiz. Ties preserve the earlier result.
+A daily ticker-symbol quiz with 15 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Completed counts distinct correct tickers in the best completed Final Check of each quiz. History keeps the original score visible after a higher retry. Tap Mastery to practice company names → ticker symbols in rounds of up to 15 distinct stocks from History. Correct reverse answers permanently leave the Mastery queue, while misses remain eligible. Mastery counts stocks passed in both directions. A reverse quiz can be paused and resumed in the same browser without advancing the regular quiz. Ties preserve the earlier result.
 
 ## Run locally
 
@@ -8,7 +8,7 @@ Use Python 3.9+ with time zone data and curl. From the project directory, run `p
 
 Open [TickerIQ](http://localhost:8765/) in your browser. For phone access, connect to the same Wi-Fi and use the computer's LAN IP address on port 8765. The server listens on all interfaces and shares progress across devices without authentication. Use it on a trusted network.
 
-Before starting a new quiz, choose Standard (20 stocks) or Quick Quiz (5 stocks). Quick Quiz is a single pass with one guess per ticker and no hints. It saves progress and supports retries from History.
+Before starting a new quiz, choose Standard (15 stocks) or Quick Quiz (5 stocks). Quick Quiz is a single pass with one guess per ticker and no hints. It saves progress and supports retries from History.
 
 In Standard, hints work during the first round and review. A hinted ticker returns for an unaided try. The hint summary lets you start Final Check or choose Not now and study the answers. Final Check and retries have no hints.
 

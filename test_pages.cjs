@@ -270,5 +270,28 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert(!quickAnswers[standard.ticker])
  assert.equal(api.answer({session:quickId,practice:true,action:'guess',ticker:first,guess:quickAnswers[first],retryAnswers:quickAnswers}).best,5)
  assert.equal((await api.load()).completed,5)
+ const oldItems=sp.slice(0,20).map(ticker=>({ticker,ok:true,name:catalog[ticker][0]}))
+ const oldRound={size:20,items:oldItems,final:[],misses:0,focused:true,shortened:true}
+ const resumeOld=async changes=>{
+  store['tickerIQ-v1']=JSON.stringify({[date]:{...oldRound,...changes}})
+  return api.load()
+ }
+ const early=await resumeOld({items:oldItems.slice(0,4)})
+ assert.equal(early.size,15)
+ assert.equal(early.ticker,sp[4])
+ const ready=await resumeOld({})
+ assert.equal(ready.phase,'final')
+ assert.equal(ready.items.length,15)
+ const order=oldItems.map(r=>r.ticker).reverse()
+ const graded=order.map(ticker=>({ticker,ok:true}))
+ const midway=await resumeOld({order,final:graded.slice(0,8)})
+ assert.equal(midway.size,15)
+ assert.equal(midway.ticker,order[8])
+ assert.equal(midway.final.length,8)
+ assert.equal((await resumeOld({order,final:graded.slice(0,16)})).completed,16)
+ assert.equal((await resumeOld({order,final:graded})).completed,20)
+ const migrated=deckContext.reverseDeck([{items:oldItems}],{order:[...order],answers:[true]}).run
+ assert.equal(migrated.order.length,15)
+ assert.equal(migrated.queued.length,5)
  console.log('static round and unlock passed')
 })()

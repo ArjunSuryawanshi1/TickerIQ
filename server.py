@@ -12,7 +12,17 @@ def today():return datetime.now(ZoneInfo("America/New_York")).date()
 DAILY_SIZE=15
 
 def round_size(rows):
-    return rows[0].get('quizSize',15) if rows else DAILY_SIZE
+    size=rows[0].get('quizSize',15) if rows else DAILY_SIZE
+    if size==20:
+        return max(DAILY_SIZE,sum('final' in r for r in rows))
+    return size
+
+def round_rows(rows):
+    # Keep previously graded tickers even when their original index was above 15.
+    size=round_size(rows)
+    if rows and rows[0].get('quizSize')==20 and size<20:
+        return sorted(rows,key=lambda row:'final' not in row)[:size]
+    return rows[:size]
 
 pools=json.loads(Path('pools.json').read_text())
 sp500=set(pools[0])
@@ -60,7 +70,7 @@ def active_session():
         rows=history[last]
         # Older mixed quizzes stay in history without reopening them.
         checked=sum('final' in r for r in rows)
-        focused='~' in last or [r['ticker'] for r in rows]==deck(last)[:len(rows)]
+        focused=bool(rows and rows[0].get('quizSize')==20) or '~' in last or [r['ticker'] for r in rows]==deck(last)[:len(rows)]
         if focused and checked<round_size(rows) and not len(rows)==checked==10:
             return last
     day=str(today())
@@ -177,12 +187,12 @@ def quote(t):
     return q
 def pending_records(day):
     rows=history.get(str(day),[])
-    return [row for row in rows[:round_size(rows)] if not row['ok'] or row.get('needsRetry')]
+    return [row for row in round_rows(rows) if not row['ok'] or row.get('needsRetry')]
 
 def state(day):
     rows=history.get(str(day),[])
     size=round_size(rows)
-    items=[r for r in rows[:size] if not r.get('attempt')]
+    items=[r for r in round_rows(rows) if not r.get('attempt')]
     pending=pending_records(day)
     queue=sorted(pending,key=lambda r:r.get('order',0))
     current=deck(day)[len(items)] if len(items)<size else (queue[0]['ticker'] if queue else None)
@@ -251,7 +261,7 @@ def record_answer(day,t,name,ok,q,wrong=False,quick=False):
         persist()
         return dict(**state(day),answer=answer)
     if state(day)['phase']=='final':
-        row=next(r for r in items[:round_size(items)] if r['ticker']==t)
+        row=next(r for r in round_rows(items) if r['ticker']==t)
         count=int(not ok)
         row.pop('finalMisses',None)
         row['final']=dict(ticker=t,name=name,ok=ok,misses=count)

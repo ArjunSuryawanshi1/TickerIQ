@@ -457,7 +457,7 @@ function reverseDeck(rounds,saved){
  const eligible=t=>names.has(t)&&!passed.has(t)
  const n=run.answers.length
  run.order=run.order.slice(0,n).concat(run.order.slice(n).filter(eligible))
- run.queued=(run.queued||[]).filter(eligible)
+ run.queued=run.order.splice(Math.max(n,15)).concat((run.queued||[]).filter(eligible))
  if(run.order.length)return {run,names}
  const queued=run.queued
  const previous=new Set(queued)

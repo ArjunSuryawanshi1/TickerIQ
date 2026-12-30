@@ -18,6 +18,18 @@ window.pagesQuiz=(()=>{
    owners.get(name).add(t)
   }
   const h=get(),round=h[active(h)]
+  // Migrate an unfinished standard round without deleting any historical answers.
+  if(round?.size===20&&round.final.length<20){
+   round.size=Math.max(newSize,round.final.length)
+   if(round.items.length>=newSize&&!round.order){
+    round.shortened=false
+    if(!round.items.slice(0,newSize).some(r=>r.ticker===round.hintTicker)){
+     delete round.hintTicker
+     delete round.hintCount
+    }
+   }
+   localStorage.setItem(key,JSON.stringify(h))
+  }
   const size=roundSize(round)
   // A longer quiz may have reached 15 answers before its final order was created.
   if(round && round.items.length>=size && !round.order && !round.shortened){

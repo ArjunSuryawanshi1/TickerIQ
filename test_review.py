@@ -261,7 +261,10 @@ class Review(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(server,'history',{}), patch.object(server,'save',Path(tmp)/'progress.json'):
             day=server.active_session()
             server.history[day]=[dict(quizSize=20,ticker=t,ok=True) for t in server.pools[0][:20]]
-            for _ in range(20):
+            server.history[day][-1]['final']=dict(ticker=server.pools[0][19],ok=True,misses=0)
+            self.assertEqual(server.active_session(),day)
+            self.assertEqual(server.state(day)['size'],15)
+            for _ in range(14):
                 t=server.state(day)['ticker']
                 server.record_answer(day,t,server.stocks[t][0],True,{})
             self.assertEqual(server.state(day)['phase'],'complete')

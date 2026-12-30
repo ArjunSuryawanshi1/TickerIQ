@@ -82,7 +82,7 @@ def results():
         items,final=[],[]
         for row in history[key]:
             if row.get('attempt'):continue
-            items.append({k:row.get(k) for k in ('ticker','name','ok','missed','skipped','reverseOK')})
+            items.append({k:row.get(k) for k in ('ticker','name','ok','missed','skipped','reverseOK','learnedOn')})
             if 'final' in row:
                 f=row['final']
                 final.append(dict(ticker=row['ticker'],ok=f['ok'] and not f.get('misses')))
@@ -257,7 +257,7 @@ def record_answer(day,t,name,ok,q,wrong=False,quick=False):
     items=history.setdefault(str(day),[])
     if (quick and not items) or round_size(items)==5:
         answer=dict(ticker=t,name=name,ok=ok,isFinal=True,**q)
-        items.append(dict(answer,quizSize=5,final=dict(answer,misses=int(not ok))))
+        items.append(dict(answer,learnedOn=str(today()),quizSize=5,final=dict(answer,misses=int(not ok))))
         persist()
         return dict(**state(day),answer=answer)
     if state(day)['phase']=='final':
@@ -285,6 +285,7 @@ def record_answer(day,t,name,ok,q,wrong=False,quick=False):
         # The third miss reveals the quote and queues this ticker for review.
     hinted=bool(previous and previous.get('hinted'))
     record=dict(ticker=t,name=name,ok=ok,hinted=hinted,needsRetry=bool(previous and previous.pop('activeHint',not review and hinted)),**q)
+    if not review:record['learnedOn']=str(today())
     if review:
         record['order']=1+max((r.get('order',0) for r in pending),default=0)
     elif previous is None:
@@ -365,8 +366,8 @@ class Handler(BaseHTTPRequestHandler):
             with lock:self.reply(list(results()))
         elif self.path=='/api/state':
             with lock:self.reply(state(active_session()))
-        elif self.path in ['/','/space.ttf','/app.js','/voice.js','/style.css']:
-            self.reply(Path('dist'+('/index.html' if self.path=='/' else self.path)).read_bytes(),{'/':'text/html; charset=utf-8','/space.ttf':'font/ttf','/app.js':'text/javascript','/voice.js':'text/javascript','/style.css':'text/css'}[self.path])
+        elif self.path in ['/','/summaries.json','/space.ttf','/app.js','/voice.js','/style.css']:
+            self.reply(Path('dist'+('/index.html' if self.path=='/' else self.path)).read_bytes(),{'/':'text/html; charset=utf-8','/summaries.json':'application/json','/space.ttf':'font/ttf','/app.js':'text/javascript','/voice.js':'text/javascript','/style.css':'text/css'}[self.path])
         else:self.send_error(404)
     def do_POST(self):
         if self.path!='/api/answer' or self.headers.get('Content-Type')!='application/json':return self.send_error(400)

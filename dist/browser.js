@@ -54,7 +54,7 @@ window.pagesQuiz=(()=>{
   const h=get()
   return Object.keys(h).sort().reverse().map(id=>{
    const {items,final}=h[id]
-   return {id,complete:final.length>=roundSize(h[id])||final.length===10&&items.length===10,originalScore:h[id].originalFinal?.filter(r=>r.ok).length,items:items.map(({ticker,name,ok,missed,skipped,reverseOK})=>({ticker,name,ok,missed,skipped,reverseOK})),
+   return {id,complete:final.length>=roundSize(h[id])||final.length===10&&items.length===10,originalScore:h[id].originalFinal?.filter(r=>r.ok).length,items:items.map(({ticker,name,ok,missed,skipped,reverseOK,learnedOn})=>({ticker,name,ok,missed,skipped,reverseOK,learnedOn})),
     final:final.map(({ticker,ok})=>({ticker,ok}))}
   })
  }
@@ -180,7 +180,7 @@ window.pagesQuiz=(()=>{
    return {answer:record,best:Math.max(previous,score),improved,mastery,completed,spCount}
   }
   const d=h[id]??={size,shortened:true,focused:true,items:[],final:[],misses:0}
-  if(size===5)d.items.push({...record})
+  if(size===5)d.items.push({...record,learnedOn:day()})
   if(isFinal)d.final.push(record)
   else{
    if(!ok&&++d.misses<3){
@@ -197,7 +197,7 @@ window.pagesQuiz=(()=>{
    record.missed=Boolean(old?.missed||d.misses)
    record.order=1+Math.max(0,...d.items.map(r=>r.order))
    if(old)Object.assign(old,record)
-   else d.items.push(record)
+   else d.items.push({...record,learnedOn:day()})
    if(d.items.length>=size&&d.items.slice(0,size).every(x=>x.ok&&!x.needsRetry))shuffleFinal(d)
   }
   d.misses=0

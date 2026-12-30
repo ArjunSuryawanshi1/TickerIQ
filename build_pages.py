@@ -16,7 +16,7 @@ def refresh():
     (out/'quotes.json').write_text(json.dumps(quotes))
 if __name__=='__main__':
     if '--assets-only' not in sys.argv:refresh()
-    for name in ['index.html','voice.js','app.js','space.ttf','style.css','OFL.txt','browser.js']:
+    for name in ['index.html','summaries.json','voice.js','app.js','space.ttf','style.css','OFL.txt','browser.js']:
         data=(Path('dist')/name).read_bytes()
         if name=='index.html':
             data=data.replace(b'href="/',b'href="').replace(b'src="/',b'src="').replace(b'<script defer src="voice.js"',b'<script defer src="browser.js"></script><script defer src="voice.js"')

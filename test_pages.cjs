@@ -167,34 +167,34 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal((await api.load()).ticker,ongoing.ticker)
  assert.equal((await api.load()).mastery,1)
  const deckContext={}
- vm.runInNewContext(app.slice(app.indexOf('function reverseDeck'),app.indexOf('async function startMastery')),deckContext)
+ vm.runInNewContext(app.slice(app.indexOf('function saturday'),app.indexOf('async function startMastery')),deckContext)
+ const {saturday,reverseDeck}=deckContext
+ const week='2027-01-02'
+ assert.equal(saturday(new Date('2027-01-02T04:59:59Z')),null)
+ assert.equal(saturday(new Date('2027-01-02T05:00:00Z')),week)
+ assert.equal(saturday(new Date('2027-01-03T04:59:59Z')),week)
+ assert.equal(saturday(new Date('2027-01-03T05:00:00Z')),null)
  const historyRows=api.results()
- const run=deckContext.reverseDeck([...historyRows,...historyRows],null).run
- assert.equal(run.order.length,15)
+ const run=reverseDeck([...historyRows,...historyRows],null,week).run
+ assert.equal(run.order.length,29)
+ assert(!run.order.includes(first))
+ assert(!run.order.includes(ongoing.items[0].ticker))
+ const [correct,pending,missed]=run.order
+ reverse(correct,correct)
  run.answers.push(true)
- const savedOrder=[...run.order]
- const again=deckContext.reverseDeck(historyRows,JSON.parse(JSON.stringify(run))).run
- assert.deepEqual([...again.order],savedOrder)
- assert.equal(again.answers.length,1)
- const batch=deckContext.reverseDeck(historyRows,{order:[],answers:[],queued:run.queued}).run
- assert.equal(batch.order.length,15)
- const eligible=new Set([...run.order,...batch.order])
- assert.equal(eligible.size,29)
- assert(!eligible.has(first))
- assert(!eligible.has(ongoing.items[0].ticker))
- const pending=run.order[1],queued=run.queued[0]
  reverse(pending,pending)
- reverse(queued,queued)
- reverse(run.order[2],'wrong')
- const saved=deckContext.reverseDeck(api.results(),run).run
+ const saved=reverseDeck(api.results(),JSON.parse(JSON.stringify(run)),week).run
  assert.equal(saved.answers.length,1)
+ assert.equal(saved.order[0],correct)
  assert(!saved.order.includes(pending))
- assert(!saved.queued.includes(queued))
- assert(saved.order.includes(savedOrder[2]))
- for(const ticker of eligible)reverse(ticker,ticker)
- assert.equal(deckContext.reverseDeck(api.results(),null).run.order.length,0)
- assert.equal(deckContext.reverseDeck(api.results(),{order:[],answers:[],queued:[first]}).run.order.length,0)
- assert.equal(deckContext.reverseDeck([{items:s.items.slice(0,5)}],null).run.order.length,5)
+ assert(saved.order.includes(missed))
+ const sample=[{id:'2026-12-26',items:[{ticker:'A',name:'Older'},{ticker:'B',name:'New',learnedOn:'2026-12-27'}]},
+  {id:week,items:[{ticker:'A',name:'Older'},{ticker:'C',name:'Saturday'}]}]
+ assert.deepEqual([...reverseDeck(sample,null,week).run.order].sort(),['B','C'])
+ assert.equal(reverseDeck(sample,saved,'2027-01-09').run.order.length,0)
+ assert.equal(reverseDeck(sample,{week,order:['B'],answers:[false]},week).run.order[1],'C')
+ const profiles=json('summaries.json')
+ assert(Object.keys(catalog).every(t=>profiles[t]?.length>10))
  const legacy=sp.slice(0,19).map(ticker=>({ticker,ok:true}))
  store['tickerIQ-v1']=JSON.stringify({[date]:{focused:true,items:legacy,misses:0,final:[]}})
  s=await api.load()
@@ -290,8 +290,5 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(midway.final.length,8)
  assert.equal((await resumeOld({order,final:graded.slice(0,16)})).completed,16)
  assert.equal((await resumeOld({order,final:graded})).completed,20)
- const migrated=deckContext.reverseDeck([{items:oldItems}],{order:[...order],answers:[true]}).run
- assert.equal(migrated.order.length,15)
- assert.equal(migrated.queued.length,5)
  console.log('static round and unlock passed')
 })()

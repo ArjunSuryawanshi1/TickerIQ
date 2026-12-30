@@ -156,9 +156,7 @@ main:has(#result:not([hidden])){padding:24px 0}
 
 #historyList .historyRetry{width:100%;margin:0 0 15px;padding:12px;border-radius:10px;border:1px solid #337966;background:#13312c;color:var(--mint)}
 #historyList .historyRetry:disabled{opacity:.5;cursor:default}
-#overall,#chooser #startMastery{border:1px solid #337966;border-radius:10px;color:var(--mint);background:#13312c;justify-content:center;padding:10px 12px;font:600 14px system-ui}
-#chooser #startMastery{margin:16px 0 0}
-#overall:hover,#chooser #startMastery:hover{background:#195041}
+#overall{border:1px solid #337966;border-radius:10px;color:var(--mint);background:#13312c;justify-content:center;padding:10px 12px;font:600 14px system-ui}
 #reverse{text-align:center}
 #reverse h3{font:700 clamp(24px,5vw,34px)/1.2 Space;overflow-wrap:anywhere;margin:24px 0}
 #reverse progress{width:100%;accent-color:var(--mint);margin:16px 0 5px;height:9px}
@@ -172,3 +170,10 @@ main:has(#result:not([hidden])){padding:24px 0}
 #lengthChoice:not([hidden]){display:flex;gap:8px;margin-bottom:20px}
 #chooser #lengthChoice button{justify-content:center;font:600 14px system-ui;padding:12px 4px;margin:0;text-align:center}
 #chooser #lengthChoice [aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#13312c}
+.companySummary{display:block;color:#c4d4dd;font:15px/1.5 system-ui;margin:10px auto 16px;max-width:48ch;overflow-wrap:anywhere}
+.recapRow .companySummary{grid-column:1/-1;margin:0}
+#weekly{width:min(520px,90vw);padding:clamp(18px,4vw,36px);background:#10171e;border:1px solid #337966;border-radius:22px}
+#weekly>.tag{margin-bottom:24px}
+.weeklyActive main>:not(#weekly),.weeklyActive nav,.weeklyActive #newQuiz,#weeklyStart[hidden]{display:none}
+#weeklyStart{color:var(--mint);border:1px solid #337966;border-radius:12px;margin:12px auto;padding:12px}
+#reverse .companySummary{display:block}

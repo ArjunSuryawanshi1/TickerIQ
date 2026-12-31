@@ -166,21 +166,25 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(reverse(ongoing.items[0].ticker,ongoing.items[0].ticker).mastery,1)
  assert.equal((await api.load()).ticker,ongoing.ticker)
  assert.equal((await api.load()).mastery,1)
- // Exercise the timed reveal without waiting five seconds per test.
+ // No clock or second Next button is needed to advance.
  const spotlightPanel=select('#companySpotlight')
  spotlightPanel.showModal=()=>{spotlightPanel.open=true}
- spotlightPanel.close=()=>{spotlightPanel.open=false;spotlightPanel.onclose()}
- let finish,delay
- const reveal={profiles:json('summaries.json'),$:select,readQuestion(){},
-  setTimeout(fn,ms){finish=fn;delay=ms},clearTimeout(){}}
+ spotlightPanel.close=()=>{spotlightPanel.open=false}
+ const reveal={profiles:json('summaries.json'),$:select,readQuestion(){}}
  vm.runInNewContext(app.slice(app.indexOf('function spotlight'),app.indexOf('function addProfile')),reveal)
- const shown=reveal.spotlight({ticker:first,name:catalog[first][0],ok:true})
- assert.equal(spotlightPanel.open,true)
- assert.equal(select('#spotText').textContent,reveal.profiles[first])
- assert.equal(delay,5000)
- finish()
- await shown
- assert.equal(spotlightPanel.open,false)
+ for(const ok of [true,false]){
+  let advanced=false
+  const shown=reveal.spotlight({ticker:first,name:catalog[first][0],ok}).then(()=>{advanced=true})
+  assert.equal(spotlightPanel.open,true)
+  assert.equal(select('#spotText').textContent,reveal.profiles[first])
+  let prevented=false
+  spotlightPanel.oncancel({preventDefault(){prevented=true}})
+  await Promise.resolve()
+  assert(prevented&&!advanced)
+  select('#spotContinue').onclick()
+  await shown
+  assert(advanced&&!spotlightPanel.open)
+ }
  const deckContext={localStorage}
  vm.runInNewContext(app.slice(app.indexOf('function saturday'),app.indexOf('async function startMastery')),deckContext)
  const {saturday,reverseDeck,weeklyPending}=deckContext

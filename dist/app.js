@@ -37,7 +37,7 @@ const dialog=$('dialog')
 function modal(title,body){$('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('#help').onclick=()=>modal('How to play','<p>Quick Quiz gives you five stocks with one guess each, no hints and no extra Final Check. Standard uses 15 stocks with review. Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After the first round, retry every ticker you needed a hint for, even if you got it right. Hints also work in review. Each hint tap is counted, and the ticker comes back until you solve it without a hint. Choose when to start Final Check. Final Check and Retry Quiz have no hints. Then take one final check of the same tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Open History → Quiz scores to retry a completed quiz. Only a higher score replaces your best. Completed counts unique correct answers from your best Final Checks. Each revealed answer gets a five-second company summary. On Saturdays, finish the ticker-to-name quiz first. Then Saturday Mastery asks for the ticker of each company first answered since Sunday. The weekly quiz uses New York time and has no question limit. Each correct ticker leaves the Mastery quiz permanently. A stock counts toward Mastery once you get it right both ways. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
+$('#help').onclick=()=>modal('How to play','<p>Quick Quiz gives you five stocks with one guess each, no hints and no extra Final Check. Standard uses 15 stocks with review. Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After the first round, retry every ticker you needed a hint for, even if you got it right. Hints also work in review. Each hint tap is counted, and the ticker comes back until you solve it without a hint. Choose when to start Final Check. Final Check and Retry Quiz have no hints. Then take one final check of the same tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Open History → Quiz scores to retry a completed quiz. Only a higher score replaces your best. Completed counts unique correct answers from your best Final Checks. Each company summary stays open until you press Continue. On Saturdays, finish the ticker-to-name quiz first. Then Saturday Mastery asks for the ticker of each company first answered since Sunday. The weekly quiz uses New York time and has no question limit. Each correct ticker leaves the Mastery quiz permanently. A stock counts toward Mastery once you get it right both ways. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
 $('#source').onclick=()=>modal('Market data','<p>The first 500 are S&amp;P 500 companies as of December 23, 2026, one ticker per company. The next 500 come from the original <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/">market cap list</a>.</p><p>Profiles include industry and employee data from TradingView. Prices and trailing P/E are delayed snapshots from TradingView or Stock Analysis. Unavailable quotes use the catalog price.</p>')
 const nums=(...pairs)=>'<div class="numbers">'+pairs.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
 function updateTotals(){
@@ -51,18 +51,24 @@ function totals(){
  return nums(['Completed',state.completed+'/1,000'],['Mastery',state.mastery+'/1,000'])
 }
 let profiles={}
-function spotlight({ticker,name,ok,price,pe}){
+function spotlight({ticker,name,ok,price,pe,asof,needsRetry,isFinal}){
  const panel=$('#companySpotlight')
- if(!profiles[ticker])return Promise.resolve()
  readQuestion(null)
- $('#spotStatus').textContent=(ok?'✓ CORRECT':'ANSWER')+'  ·  '+ticker
+ panel.className=ok?'success':''
+ $('#spotStatus').textContent=(ok?'CORRECT':'ANSWER')+'  ·  '+ticker
  $('#spotName').textContent=name
- $('#spotText').textContent=profiles[ticker]
+ $('#spotText').textContent=profiles[ticker]||''
  $('#spotQuote').textContent=price?'$'+price+'   ·   P/E '+(pe??'N/A'):''
- panel.showModal()
+ $('#spotSource').textContent=asof||''
+ $('#spotRetry').textContent=needsRetry?'Hint used · Try this one again without hints in review.':!ok&&isFinal===false?'You’ll see this ticker again.':''
+ panel.oncancel=e=>e.preventDefault()
  return new Promise(resolve=>{
-  const timer=setTimeout(()=>panel.close(),5000)
-  panel.onclose=()=>{clearTimeout(timer);resolve()}
+  $('#spotContinue').onclick=()=>{
+   panel.close()
+   resolve()
+  }
+  panel.showModal()
+  panel.scrollTop=0
  })
 }
 function addProfile(parent,ticker){
@@ -356,18 +362,18 @@ function updateHint(level,clue=''){
  $('#hint').hidden=!['daily','review'].includes(state.phase)||!!state.practice
  $('#hint').disabled=$('#hint').hidden||level===3
 }
-function render(reveal=false){
+function render(){
  updateHint(state.clue?.level||0,state.clue?.text)
- const {ticker,day,size,phase}=state,last=state.answer
+ const {ticker,day,size,phase}=state
  const group=state.second?'Next 500':'S&P 500'
  updateTotals()
  const resume=state.items.length||state.misses||state.clue
  $('#saveLocation').textContent=window.pagesQuiz?'Autosaves in this browser':state.practice?'Retry autosaves in this browser':'Autosaves on this Mac'
  $('#startProgress').textContent=resume?'Resume '+(phase==='final'?(state.practice?'Retry · ':size===5?'Quick Quiz · ':'Final Check · ')+(state.final.length+1)+'/'+size:phase==='review'?'review · '+state.remaining+' left':'quiz · '+(state.items.length+1)+'/'+size):'New quiz · '+group+' · 15 stocks'
- const final=reveal?last.isFinal:phase==='final'
+ const final=phase==='final'
  const items=final?state.final:state.items,n=items.length
  $('#date').textContent=new Date(day+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase()
- const decision=!reveal&&phase==='final'&&!state.practice&&!state.final.length&&!state.ready
+ const decision=phase==='final'&&!state.practice&&!state.final.length&&!state.ready
  if(decision){
   readQuestion(null)
   $('main').classList.add('recapping')
@@ -381,9 +387,9 @@ function render(reveal=false){
   showQuizChoice($('#result'))
   return
  }
- const recap=!reveal&&phase==='review'&&!reviewing
+ const recap=phase==='review'&&!reviewing
  $('main').classList.toggle('recapping',recap)
- if(!recap&&!reveal&&!quizMode){
+ if(!recap&&!quizMode){
   $('#play').hidden=true
   $('#ticker').textContent=''
   chooseMode(()=>render(),true,!resume&&phase==='daily'&&size===15)
@@ -392,29 +398,17 @@ function render(reveal=false){
  const review=!final && n===size && ticker && reviewing
  $('#mode').textContent=state.practice?'Retry Quiz':size===5?'Quick Quiz':final?'Final check':review?'Review':'Quiz'
  $('#carry').textContent=final?'One guess per ticker':''
- $('#count').innerHTML=review?state.remaining+' left':'<strong>'+String(Math.min(size,n+Number(!reveal))).padStart(2,'0')+'</strong> / '+size
- $('#bars').innerHTML=Array.from({length:size},(_,i)=>'<span class="'+(i<n?items[i].ok?'on':'pass':i===n&&!reveal?'on':'')+'"></span>').join('')
- const symbol=reveal?last.ticker:ticker
+ $('#count').innerHTML=review?state.remaining+' left':'<strong>'+String(Math.min(size,n+1)).padStart(2,'0')+'</strong> / '+size
+ $('#bars').innerHTML=Array.from({length:size},(_,i)=>'<span class="'+(i<n?items[i].ok?'on':'pass':i===n?'on':'')+'"></span>').join('')
+ const symbol=ticker
  $('#ticker').textContent=symbol;$('#ticker').style.fontSize='min('+Math.min(136,515/symbol.length)+'px,'+Math.min(24,85/symbol.length)+'vw,16vh)'
- $('#label').textContent=reveal?last.ok?'CORRECT':'ANSWER REVEALED':'TICKER SYMBOL'
- $('.target').classList.toggle('success',Boolean(reveal&&last.ok))
- $('#play').hidden=recap||reveal;$('#answer').value='';$('#feedback').textContent=tries(state.misses)
+ $('#label').textContent='TICKER SYMBOL'
+ $('#play').hidden=recap;$('#answer').value='';$('#feedback').textContent=tries(state.misses)
  if($('#play').hidden)readQuestion(null)
  else presentTicker()
  const r=$('#result');r.hidden=!$('#play').hidden
  if(recap){showRecap(r)}
- else if(reveal){
- r.innerHTML='<h2></h2>'+nums(['Stock price',''],['P/E ratio',''])+'<small></small>'+(last.needsRetry?'<div class="retry">Hint used · This ticker will return for an unassisted try.</div>':last.ok?'':'<div class="retry">You’ll see this ticker again.</div>')+'<button class="primary">'+(final?(ticker?'Next ticker':'See final score'):phase==='final'?'See hint summary':n===size&&!reviewing?'See recap':ticker?(ticker===last.ticker?'Try again':'Next ticker'):'See results')+icon('arrow')+'</button>'
- r.querySelector('h2').textContent=last.name
- addProfile(r,last.ticker)
- if(profiles[last.ticker])r.querySelector('h2').after(r.lastChild)
- const values=r.querySelectorAll('strong')
- values[0].textContent='$'+last.price
- values[1].textContent=last.pe
- r.querySelector(':scope > small').textContent=last.asof
- r.querySelector('button').onclick=()=>{render();if(!$('#play').hidden)$('#answer').focus({preventScroll:true})}
- r.querySelector('button').focus({preventScroll:true})
- }}
+}
 async function init(completed){try{
  const previousMode=quizMode
  if(!Object.keys(profiles).length)profiles=await fetch('summaries.json').then(r=>r.json()).catch(()=>({}))
@@ -470,10 +464,11 @@ async function submit(action){
   }
   tone(data.answer.ok?760:240)
   await spotlight(data.answer)
-  const missedFinal=data.answer.isFinal&&!data.answer.ok
   if(state.phase==='complete')await init(state)
-  else render(!missedFinal)
-  if(missedFinal&&quizMode&&state.ticker)$('#answer').focus({preventScroll:true})
+  else{
+   render()
+   if(!$('#play').hidden)$('#answer').focus({preventScroll:true})
+  }
  }
  }catch{$('#feedback').textContent='Connection lost. Please try again.'}
  finally{busy=false}}
@@ -595,14 +590,7 @@ async function startMastery(auto=false){
      note.className=data.ok?'hit':'miss'
      tone(data.ok?760:240)
      await spotlight({ticker,name:names.get(ticker),ok:data.ok})
-     form.replaceChildren()
-     const next=document.createElement('button')
-     next.type='button'
-     next.className='primary'
-     next.textContent=answers.length===order.length?'See results':'Next company →'
-     next.onclick=draw
-     form.append(next)
-     next.focus()
+     draw()
     }catch{
      input.disabled=false
      note.textContent='Could not save. Please try again.'

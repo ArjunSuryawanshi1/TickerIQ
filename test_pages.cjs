@@ -166,14 +166,39 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(reverse(ongoing.items[0].ticker,ongoing.items[0].ticker).mastery,1)
  assert.equal((await api.load()).ticker,ongoing.ticker)
  assert.equal((await api.load()).mastery,1)
- const deckContext={}
+ // Exercise the timed reveal without waiting five seconds per test.
+ const spotlightPanel=select('#companySpotlight')
+ spotlightPanel.showModal=()=>{spotlightPanel.open=true}
+ spotlightPanel.close=()=>{spotlightPanel.open=false;spotlightPanel.onclose()}
+ let finish,delay
+ const reveal={profiles:json('summaries.json'),$:select,readQuestion(){},
+  setTimeout(fn,ms){finish=fn;delay=ms},clearTimeout(){}}
+ vm.runInNewContext(app.slice(app.indexOf('function spotlight'),app.indexOf('function addProfile')),reveal)
+ const shown=reveal.spotlight({ticker:first,name:catalog[first][0],ok:true})
+ assert.equal(spotlightPanel.open,true)
+ assert.equal(select('#spotText').textContent,reveal.profiles[first])
+ assert.equal(delay,5000)
+ finish()
+ await shown
+ assert.equal(spotlightPanel.open,false)
+ const deckContext={localStorage}
  vm.runInNewContext(app.slice(app.indexOf('function saturday'),app.indexOf('async function startMastery')),deckContext)
- const {saturday,reverseDeck}=deckContext
+ const {saturday,reverseDeck,weeklyPending}=deckContext
  const week='2027-01-02'
  assert.equal(saturday(new Date('2027-01-02T04:59:59Z')),null)
  assert.equal(saturday(new Date('2027-01-02T05:00:00Z')),week)
  assert.equal(saturday(new Date('2027-01-03T04:59:59Z')),week)
  assert.equal(saturday(new Date('2027-01-03T05:00:00Z')),null)
+ assert.equal(weeklyPending(week),false)
+ localStorage.setItem('tickerIQ-forward',JSON.stringify({week,pending:true}))
+ assert.equal(weeklyPending(week),true)
+ assert.equal(weeklyPending(null),false)
+ localStorage.setItem('tickerIQ-forward',JSON.stringify({week,pending:false}))
+ localStorage.setItem('tickerIQ-weekly-v1',JSON.stringify({week,order:['A','B'],answers:[true]}))
+ assert.equal(weeklyPending(week),true)
+ localStorage.setItem('tickerIQ-weekly-v1',JSON.stringify({week,order:['A','B'],answers:[true,false]}))
+ assert.equal(weeklyPending(week),false)
+ assert.equal(weeklyPending('2027-01-09'),false)
  const historyRows=api.results()
  const run=reverseDeck([...historyRows,...historyRows],null,week).run
  assert.equal(run.order.length,29)

@@ -1,6 +1,6 @@
 # TickerIQ
 
-A daily ticker-symbol quiz with 15 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Completed counts distinct correct tickers in the best completed Final Check of each quiz. History keeps the original score visible after a higher retry. Saturday Mastery opens in the main quiz on Saturdays in New York time. It asks for every company first answered from Sunday through Saturday, without a size limit. Older records use their quiz date when no answer date exists. Correct reverse answers stay out of future rounds. Mastery counts stocks passed in both directions. A reverse quiz can be paused and resumed in the same browser without advancing the regular quiz. Ties preserve the earlier result.
+A daily ticker-symbol quiz with 15 companies, same-day review, and a one-guess final check. Choose voice, text, or both. Completed counts distinct correct tickers in the best completed Final Check of each quiz. History keeps the original score visible after a higher retry. Each answer reveal shows a large company summary for five seconds. Saturday Mastery starts automatically after completing the ticker-to-company quiz on Saturday in New York time. It asks for every company first answered from Sunday through Saturday, without a size limit. Older records use their quiz date when no answer date exists. Correct reverse answers stay out of future rounds. Mastery counts stocks passed in both directions. A paused weekly quiz resumes in the same browser that Saturday. Ties preserve the earlier result.
 
 ## Run locally
 

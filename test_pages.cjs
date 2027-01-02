@@ -166,11 +166,14 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(reverse(ongoing.items[0].ticker,ongoing.items[0].ticker).mastery,1)
  assert.equal((await api.load()).ticker,ongoing.ticker)
  assert.equal((await api.load()).mastery,1)
- // No clock or second Next button is needed to advance.
+ // The timer unlocks Continue without advancing the quiz.
+ let unlock
+ const button=select('#spotContinue')
+ button.focus=()=>{}
  const spotlightPanel=select('#companySpotlight')
  spotlightPanel.showModal=()=>{spotlightPanel.open=true}
  spotlightPanel.close=()=>{spotlightPanel.open=false}
- const reveal={profiles:json('summaries.json'),$:select,readQuestion(){}}
+ const reveal={setTimeout(fn,delay){assert.equal(delay,5000);unlock=fn},profiles:json('summaries.json'),$:select,readQuestion(){}}
  vm.runInNewContext(app.slice(app.indexOf('function spotlight'),app.indexOf('function addProfile')),reveal)
  for(const ok of [true,false]){
   let advanced=false
@@ -181,7 +184,14 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
   spotlightPanel.oncancel({preventDefault(){prevented=true}})
   await Promise.resolve()
   assert(prevented&&!advanced)
-  select('#spotContinue').onclick()
+  assert(button.hidden&&button.disabled)
+  button.onclick()
+  assert(spotlightPanel.open)
+  unlock()
+  await Promise.resolve()
+  assert(!button.hidden&&!button.disabled)
+  assert(spotlightPanel.open&&!advanced)
+  button.onclick()
   await shown
   assert(advanced&&!spotlightPanel.open)
  }

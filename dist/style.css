@@ -176,7 +176,17 @@ main:has(#result:not([hidden])){padding:24px 0}
 #spotContinue:focus-visible{outline:2px solid white;outline-offset:4px}
 #chooser #resumeReverse[hidden],#chooser #weeklyStart[hidden]{display:none}
 #chooser #resumeReverse,#chooser #weeklyStart{color:var(--mint);justify-content:center;font-size:16px}
-.stockSummaries{margin-top:16px;text-align:left;color:#c4d4dd;font:16px/1.5 system-ui;overflow-wrap:anywhere}
-.stockSummaries summary{cursor:pointer;color:var(--mint);font-weight:650;padding:12px 0}
-.stockSummaries>div{border-top:1px solid var(--line);padding:14px 0}
-.stockSummaries strong{display:block;color:#f5f8fa;margin-bottom:4px}
+#chooser .stockSummaries,#reverse .stockSummaries{width:100%;justify-content:center;margin:16px auto 0;padding:14px 8px;border-radius:14px;border:1px solid #337966;background:#102521;color:var(--mint);font:650 16px system-ui}
+#summaryDeck{width:min(610px,94vw);max-height:94dvh;padding:clamp(16px,4vw,32px);border-color:#397666;background:linear-gradient(145deg,#122b2c,#0b121a 60%);box-shadow:0 24px 100px #0009}
+#cardCount{font:700 13px Space;letter-spacing:.12em;color:var(--mint)}
+#deckClose{font-size:28px;width:44px;height:44px}
+#summaryCard{display:grid;align-content:center;min-height:min(40svh,350px);text-align:center;overflow-wrap:anywhere;padding:22px 0 32px}
+#cardTicker{font:700 clamp(36px,10vw,68px)/1 Space;color:var(--mint)}
+#cardName{font:700 clamp(21px,5vw,30px)/1.15 Space;margin:12px 0 20px}
+#cardText{font:500 clamp(19px,4vw,25px)/1.42 system-ui;color:#d1dee5;text-wrap:balance;margin:0}
+.cardTrack{height:5px;background:#263c42;border-radius:6px;overflow:hidden}
+#cardTime{height:100%;background:var(--mint);transform-origin:left}
+.cardControls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px}
+.cardControls button{min-height:46px;border:1px solid #385155;border-radius:12px;font-weight:600}
+.cardControls button:disabled{opacity:.4;cursor:default}
+#cardPause{color:#061912;background:var(--mint)}

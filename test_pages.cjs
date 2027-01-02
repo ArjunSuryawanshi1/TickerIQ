@@ -193,9 +193,38 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  reveal.document={createElement:element}
  const result=element()
  reveal.addSummaries(result,s.items.map(r=>[r.ticker,r.name]))
- const [title,...rows]=result.children[0].children
- assert.equal(title.textContent,'Company summaries · '+s.items.length)
- assert.deepEqual(rows.map(r=>r.children[1]),Array.from(s.items,r=>reveal.profiles[r.ticker]))
+ const [openCards]=result.children
+ assert.equal(openCards.textContent,'Company summaries · '+s.items.length+' cards')
+ let timer,visibility
+ reveal.document.addEventListener=(key,fn)=>{visibility=fn}
+ reveal.document.removeEventListener=()=>{visibility=null}
+ const deck=select('#summaryDeck')
+ deck.showModal=()=>{deck.open=true}
+ deck.close=()=>{deck.open=false;deck.onclose()}
+ select('#cardTime').animate=(_,options)=>{
+  assert.equal(options.duration,15000)
+  return timer={pause(){this.paused=true},play(){this.paused=false},cancel(){this.cancelled=true}}
+ }
+ openCards.onclick()
+ reveal.document.hidden=true
+ visibility()
+ assert(timer.paused)
+ reveal.document.hidden=false
+ visibility()
+ assert(!timer.paused)
+ select('#cardPause').onclick()
+ assert(timer.paused)
+ select('#cardPause').onclick()
+ for(const item of s.items){
+  assert.equal(select('#cardTicker').textContent,item.ticker)
+  assert.equal(select('#cardText').textContent,reveal.profiles[item.ticker])
+  timer.onfinish({target:timer})
+ }
+ assert.equal(select('#cardPause').textContent,'Replay')
+ select('#cardPause').onclick()
+ assert.equal(select('#cardTicker').textContent,s.items[0].ticker)
+ select('#deckClose').onclick()
+ assert(timer.cancelled&&!visibility)
  const deckContext={localStorage}
  vm.runInNewContext(app.slice(app.indexOf('function saturday'),app.indexOf('async function startMastery')),deckContext)
  const {saturday,reverseDeck,weeklyPending}=deckContext

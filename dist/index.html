@@ -38,4 +38,16 @@
 <div id="spotRetry" class="retry"></div>
 <button type="button" class="primary" id="spotContinue">Continue →</button>
 </dialog>
+<dialog id="summaryDeck" aria-label="Company summaries">
+<div class="row"><span id="cardCount"></span><button id="deckClose" aria-label="Close summaries">×</button></div>
+<div id="summaryCard" aria-live="polite" aria-atomic="true">
+<div id="cardTicker"></div>
+<h2 id="cardName"></h2>
+<p id="cardText"></p>
+</div>
+<div class="cardTrack"><div id="cardTime"></div></div>
+<div class="cardControls">
+<button id="cardPrev">← Back</button><button id="cardPause">Pause</button><button id="cardNext">Next →</button>
+</div>
+</dialog>
 </body></html>

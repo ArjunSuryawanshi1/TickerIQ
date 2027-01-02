@@ -37,7 +37,7 @@ const dialog=$('dialog')
 function modal(title,body){$('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('#help').onclick=()=>modal('How to play','<p>Quick Quiz gives you five stocks with one guess each, no hints and no extra Final Check. Standard uses 15 stocks with review. Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After the first round, retry every ticker you needed a hint for, even if you got it right. Hints also work in review. Each hint tap is counted, and the ticker comes back until you solve it without a hint. Choose when to start Final Check. Final Check and Retry Quiz have no hints. Then take one final check of the same tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Open History → Quiz scores to retry a completed quiz. Only a higher score replaces your best. Completed counts unique correct answers from your best Final Checks. Press Continue when you are ready. Open Company summaries on the results screen to read about all the stocks in your quiz. After each quiz, enter the ticker for each company in a separate shuffled round. You get one guess per company and a separate score. Saturday Mastery asks for the ticker of each company first answered since Sunday. The weekly quiz uses New York time and has no question limit. Each correct ticker leaves the Mastery quiz permanently. A stock counts toward Mastery once you get it right both ways. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
+$('#help').onclick=()=>modal('How to play','<p>Quick Quiz gives you five stocks with one guess each, no hints and no extra Final Check. Standard uses 15 stocks with review. Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After the first round, retry every ticker you needed a hint for, even if you got it right. Hints also work in review. Each hint tap is counted, and the ticker comes back until you solve it without a hint. Choose when to start Final Check. Final Check and Retry Quiz have no hints. Then take one final check of the same tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Open History → Quiz scores to retry a completed quiz. Only a higher score replaces your best. Completed counts unique correct answers from your best Final Checks. Press Continue when you are ready. Open Company summaries on the results screen to review one card every 15 seconds. Pause or replay whenever you like. After each quiz, enter the ticker for each company in a separate shuffled round. You get one guess per company and a separate score. Saturday Mastery asks for the ticker of each company first answered since Sunday. The weekly quiz uses New York time and has no question limit. Each correct ticker leaves the Mastery quiz permanently. A stock counts toward Mastery once you get it right both ways. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
 $('#source').onclick=()=>modal('Market data','<p>The first 500 are S&amp;P 500 companies as of December 23, 2026, one ticker per company. The next 500 come from the original <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/">market cap list</a>.</p><p>Profiles include industry and employee data from TradingView. Prices and trailing P/E are delayed snapshots from TradingView or Stock Analysis. Unavailable quotes use the catalog price.</p>')
 const nums=(...pairs)=>'<div class="numbers">'+pairs.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
 function updateTotals(){
@@ -74,18 +74,59 @@ function spotlight({ticker,name,ok,price,pe,asof,needsRetry,isFinal}){
  })
 }
 function addSummaries(panel,companies){
- const block=document.createElement('details')
- block.className='stockSummaries'
- const title=document.createElement('summary')
- title.textContent='Company summaries · '+companies.length
- block.append(title)
- for(const [ticker,name] of companies){
-  const row=document.createElement('div'),heading=document.createElement('strong')
-  heading.textContent=ticker+' · '+name
-  row.append(heading,profiles[ticker]||'Summary unavailable.')
-  block.append(row)
+ if(!companies.length)return
+ const open=document.createElement('button')
+ open.className='stockSummaries'
+ open.textContent='Company summaries · '+companies.length+' cards'
+ open.onclick=()=>showCards(companies)
+ panel.append(open)
+}
+function showCards(companies){
+ const deck=$('#summaryDeck'),pause=$('#cardPause'),prev=$('#cardPrev'),next=$('#cardNext')
+ let index=0,paused=false,finished=false,timer
+ function sync(){
+  if(finished)return
+  if(paused||document.hidden)timer.pause()
+  else timer.play()
+  pause.textContent=paused?'Resume':'Pause'
  }
- panel.append(block)
+ function display(i){
+  timer?.cancel()
+  index=i
+  finished=false
+  const [ticker,name]=companies[i]
+  $('#cardCount').textContent='CARD '+(i+1)+' / '+companies.length+'  ·  15 SEC'
+  $('#cardTicker').textContent=ticker
+  $('#cardName').textContent=name
+  $('#cardText').textContent=profiles[ticker]||'Summary unavailable.'
+  prev.disabled=i===0
+  next.textContent=i===companies.length-1?'Done':'Next →'
+  deck.scrollTop=0
+  timer=$('#cardTime').animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:15000,fill:'forwards'})
+  timer.onfinish=event=>{
+   if(!deck.open||timer!==event.target)return
+   if(index+1<companies.length)return display(index+1)
+   finished=true
+   pause.textContent='Replay'
+   $('#cardCount').textContent='COMPLETE · '+companies.length+' CARDS'
+  }
+  sync()
+ }
+ prev.onclick=()=>{if(index>0)display(index-1)}
+ next.onclick=()=>index+1<companies.length?display(index+1):deck.close()
+ pause.onclick=()=>{
+  if(finished){paused=false;display(0);return}
+  paused=!paused
+  sync()
+ }
+ $('#deckClose').onclick=()=>deck.close()
+ deck.onclose=()=>{
+  timer.cancel()
+  document.removeEventListener('visibilitychange',sync)
+ }
+ document.addEventListener('visibilitychange',sync)
+ deck.showModal()
+ display(0)
 }
 function stats(round=state){
  modal('Quiz answers',totals()+'<p>Correct Final Check answers count once per stock.</p>')

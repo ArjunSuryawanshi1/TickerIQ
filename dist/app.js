@@ -37,7 +37,7 @@ const dialog=$('dialog')
 function modal(title,body){$('article').innerHTML='<h2>'+title+'</h2>'+body;dialog.showModal()}
 $('#close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('#help').onclick=()=>modal('How to play','<p>Quick Quiz gives you five stocks with one guess each, no hints and no extra Final Check. Standard uses 15 stocks with review. Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After the first round, retry every ticker you needed a hint for, even if you got it right. Hints also work in review. Each hint tap is counted, and the ticker comes back until you solve it without a hint. Choose when to start Final Check. Final Check and Retry Quiz have no hints. Then take one final check of the same tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Open History → Quiz scores to retry a completed quiz. Only a higher score replaces your best. Completed counts unique correct answers from your best Final Checks. Continue appears after five seconds. Each company summary stays open until you press it. On Saturdays, finish the ticker-to-name quiz first. Then Saturday Mastery asks for the ticker of each company first answered since Sunday. The weekly quiz uses New York time and has no question limit. Each correct ticker leaves the Mastery quiz permanently. A stock counts toward Mastery once you get it right both ways. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
+$('#help').onclick=()=>modal('How to play','<p>Quick Quiz gives you five stocks with one guess each, no hints and no extra Final Check. Standard uses 15 stocks with review. Choose Voice, Text, or Both before starting. Use the waveform in the header to change modes. Tap Read aloud to replay the prerecorded ticker. The speaker icon controls sound effects separately.</p><p>Name the company behind each ticker. Minor spelling mistakes and recognizable short names count. Press Enter or tap the arrow to submit. Three wrong guesses reveal the answer automatically. Each retry in review gives you three fresh guesses.</p><p>Tap Hint for initials, then tap twice more to uncover more letters. Very short names get extra clues. Hints never cost a guess. After the first round, retry every ticker you needed a hint for, even if you got it right. Hints also work in review. Each hint tap is counted, and the ticker comes back until you solve it without a hint. Choose when to start Final Check. Final Check and Retry Quiz have no hints. Then take one final check of the same tickers in shuffled order. You get one guess per ticker in Final Check. Missed answers appear at the end. Reopen the site to resume an unfinished quiz or start a new one after Final Check.</p><p>Open History → Quiz scores to retry a completed quiz. Only a higher score replaces your best. Completed counts unique correct answers from your best Final Checks. Continue appears after five seconds. Each company summary stays open until you press it. After each quiz, enter the ticker for each company in a separate shuffled round. You get one guess per company and a separate score. Saturday Mastery asks for the ticker of each company first answered since Sunday. The weekly quiz uses New York time and has no question limit. Each correct ticker leaves the Mastery quiz permanently. A stock counts toward Mastery once you get it right both ways. The next 500 stocks begin after all 500 S&amp;P tickers have appeared. '+(window.pagesQuiz?'Progress is saved in this browser.':'Regular quizzes are shared on this server. Unfinished retries and visible hints stay in this browser.')+'</p>')
 $('#source').onclick=()=>modal('Market data','<p>The first 500 are S&amp;P 500 companies as of December 23, 2026, one ticker per company. The next 500 come from the original <a href="https://companiesmarketcap.com/usa/largest-companies-in-the-usa-by-market-cap/">market cap list</a>.</p><p>Profiles include industry and employee data from TradingView. Prices and trailing P/E are delayed snapshots from TradingView or Stock Analysis. Unavailable quotes use the catalog price.</p>')
 const nums=(...pairs)=>'<div class="numbers">'+pairs.map(([label,value])=>'<div><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
 function updateTotals(){
@@ -46,6 +46,7 @@ function updateTotals(){
  $('#meter').value=state.mastery
  $('#startTotals').textContent=$('#pool').textContent+' · '+$('#overall').textContent
  $('#weeklyStart').hidden=!weeklyPending()
+ showReverseResume()
 }
 function totals(){
  return nums(['Completed',state.completed+'/1,000'],['Mastery',state.mastery+'/1,000'])
@@ -430,7 +431,9 @@ async function init(completed){try{
   if(!chooser.open)chooseMode(()=>render(),true)
   lastScore(completed,previousMode)
  }
- if(weeklyPending())await startMastery(true)
+ const next=reverseQueue()[0]
+ if(next&&completed)await startMastery(true,next)
+ else if(!next&&weeklyPending())await startMastery(true)
 }catch{modal('Quiz unavailable','<p>Check your connection and browser storage, then reload the page.</p>')}}
 async function submit(action){
  if(busy||!state?.ticker||(action==='hint'&&(hintLevel>=3||!['daily','review'].includes(state.phase)||state.practice)))return
@@ -465,6 +468,7 @@ async function submit(action){
    if(state.clue)localStorage.removeItem(hintKey)
    state=data
   }
+  if(state.phase==='complete')queueReverse(state)
   if(state.phase==='complete'&&saturday()){
    const score=state.final.filter(r=>r.ok).length
    localStorage.setItem('tickerIQ-forward',JSON.stringify({week:saturday(),score,size:state.size,pending:true}))
@@ -516,9 +520,29 @@ function reverseDeck(rounds,saved,week){
  run.order.push(...extra)
  return {run,names}
 }
-async function startMastery(auto=false){
+const reverseQueueKey='tickerIQ-company-rounds-v1'
+function reverseQueue(){
+ return JSON.parse(localStorage.getItem(reverseQueueKey)||'[]')
+}
+function queueReverse(round){
+ const order=round.final.map(r=>r.ticker)
+ for(let i=order.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[order[i],order[j]]=[order[j],order[i]]
+ }
+ const run={session:round.session,order,answers:[],companies:round.final.map(r=>[r.ticker,r.name||round.items.find(item=>item.ticker===r.ticker)?.name]),
+  score:round.final.filter(r=>r.ok).length,size:order.length}
+ const queue=reverseQueue().filter(r=>r.session!==round.session)
+ localStorage.setItem(reverseQueueKey,JSON.stringify([run,...queue]))
+}
+function showReverseResume(){
+ const run=reverseQueue()[0],button=$('#resumeReverse')
+ button.hidden=!run
+ if(run)button.textContent='Resume company → ticker · '+(run.answers.length+1)+' / '+run.size
+}
+async function startMastery(auto=false,followUp=null){
  const week=saturday()
- if(!week||!state||(!auto&&busy)||dialog.open||!$('#weekly').hidden)return
+ if((!followUp&&!week)||!state||(!auto&&busy)||dialog.open||!$('#weekly').hidden)return
  const reverseKey='tickerIQ-weekly-v1'
  const panel=$('#reverse')
  const restoreChooser=chooser.open
@@ -529,13 +553,26 @@ async function startMastery(auto=false){
   if(restoreChooser&&!chooser.open)chooser.showModal()
  }
  try{
-  const rounds=window.pagesQuiz?pagesQuiz.results():await (await fetch('/api/history')).json()
-  const {run,names}=reverseDeck(rounds,JSON.parse(localStorage.getItem(reverseKey)||'null'),week)
+  let run=followUp,names,forward=followUp
+  if(followUp){
+   names=new Map(run.companies)
+  }else{
+   const rounds=window.pagesQuiz?pagesQuiz.results():await (await fetch('/api/history')).json()
+   ;({run,names}=reverseDeck(rounds,JSON.parse(localStorage.getItem(reverseKey)||'null'),week))
+   forward=JSON.parse(localStorage.getItem('tickerIQ-forward')||'null')
+   if(forward?.week!==week)return
+  }
   const {order,answers}=run
-  const forward=JSON.parse(localStorage.getItem('tickerIQ-forward')||'null')
-  if(forward?.week!==week)return
+  $('#weekly .tag').textContent=followUp?'REVERSE QUIZ':'SATURDAY MASTERY'
   $('#forwardScore').textContent='Ticker → company · '+forward.score+'/'+forward.size+' complete'
   const save=()=>{
+   if(followUp){
+    const queue=reverseQueue().filter(r=>r.session!==run.session)
+    if(answers.length<order.length)queue.unshift(run)
+    localStorage.setItem(reverseQueueKey,JSON.stringify(queue))
+    showReverseResume()
+    return
+   }
    localStorage.setItem(reverseKey,JSON.stringify(run))
    if(forward.pending){
     forward.pending=false
@@ -557,8 +594,13 @@ async function startMastery(auto=false){
    const index=answers.length
    if(index===order.length){
     save()
-    panel.innerHTML=nums(['This round',answers.filter(Boolean).length+'/'+index],['Mastery',state.mastery+'/1,000'])+'<button class="primary">Back to quiz</button><div class="recapList"></div>'
-    panel.querySelector('button').onclick=leave
+    panel.innerHTML=nums([followUp?'Company → ticker':'This round',answers.filter(Boolean).length+'/'+index],['Mastery',state.mastery+'/1,000'])+'<button class="primary">Back to quiz</button><div class="recapList"></div>'
+    const back=panel.querySelector('button')
+    back.onclick=leave
+    if(followUp&&weeklyPending()){
+     back.textContent='Continue to Saturday Mastery'
+     back.onclick=()=>{leave();startMastery(true)}
+    }
     answers.forEach((ok,i)=>{
      if(ok)return
      const row=document.createElement('div')
@@ -581,6 +623,7 @@ async function startMastery(auto=false){
     e.preventDefault()
     if(input.disabled||!input.value.trim())return
     input.disabled=true
+    panel.querySelector('.pause').disabled=true
     const request={action:'reverse',ticker,guess:input.value.trim()}
     try{
      const data=window.pagesQuiz?pagesQuiz.answer(request):await (await fetch('/api/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)})).json()
@@ -600,6 +643,7 @@ async function startMastery(auto=false){
      draw()
     }catch{
      input.disabled=false
+     panel.querySelector('.pause').disabled=false
      note.textContent='Could not save. Please try again.'
     }
    }
@@ -608,9 +652,10 @@ async function startMastery(auto=false){
   draw()
  }catch{
   if(!$('#weekly').hidden)leave()
-  if(!auto)modal('Saturday Mastery','<p>Could not load your stocks. Check your connection and browser storage.</p>')
+  if(!auto||followUp)modal(followUp?'Reverse quiz':'Saturday Mastery','<p>Could not load your stocks. Check your connection and browser storage.</p>')
  }
 }
+$('#resumeReverse').onclick=()=>startMastery(false,reverseQueue()[0])
 $('#weeklyStart').onclick=()=>startMastery()
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&state)$('#weeklyStart').hidden=!weeklyPending()

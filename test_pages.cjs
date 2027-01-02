@@ -198,6 +198,18 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  const deckContext={localStorage}
  vm.runInNewContext(app.slice(app.indexOf('function saturday'),app.indexOf('async function startMastery')),deckContext)
  const {saturday,reverseDeck,weeklyPending}=deckContext
+ // Follow-up quizzes keep all final questions, including misses, separate from weekly practice.
+ for(const size of [15,5]){
+  const final=s.final.slice(0,size).map((row,i)=>({...row,ok:i!==0}))
+  deckContext.queueReverse({session:'test-'+size,items:s.items,final})
+  const [run]=deckContext.reverseQueue()
+  assert.equal(run.score,size-1)
+  assert.equal(run.answers.length,0)
+  assert.deepEqual([...run.order].sort(),Array.from(final,r=>r.ticker).sort())
+  const companies=new Map(run.companies)
+  for(const row of final)assert.equal(companies.get(row.ticker),catalog[row.ticker][0])
+ }
+ assert.equal(deckContext.reverseQueue().length,2)
  const week='2027-01-02'
  assert.equal(saturday(new Date('2027-01-02T04:59:59Z')),null)
  assert.equal(saturday(new Date('2027-01-02T05:00:00Z')),week)

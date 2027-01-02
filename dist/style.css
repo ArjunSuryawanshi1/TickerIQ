@@ -163,21 +163,20 @@ main:has(#result:not([hidden])){padding:24px 0}
 #lengthChoice:not([hidden]){display:flex;gap:8px;margin-bottom:20px}
 #chooser #lengthChoice button{justify-content:center;font:600 14px system-ui;padding:12px 4px;margin:0;text-align:center}
 #chooser #lengthChoice [aria-pressed=true]{color:var(--mint);border-color:var(--mint);background:#13312c}
-.companySummary{display:block;color:#c4d4dd;font:15px/1.5 system-ui;margin:10px auto 16px;max-width:48ch;overflow-wrap:anywhere}
-.recapRow .companySummary{grid-column:1/-1;margin:0}
 #weekly{width:min(520px,90vw);padding:clamp(18px,4vw,36px);background:#10171e;border:1px solid #337966;border-radius:22px}
 #weekly>.tag{margin-bottom:24px}
 .weeklyActive main>:not(#weekly),.weeklyActive nav,.weeklyActive #newQuiz,#weeklyStart[hidden]{display:none}
 #weeklyStart{color:var(--mint);border:1px solid #337966;border-radius:12px;margin:12px auto;padding:12px}
-#reverse .companySummary{display:block}
 #companySpotlight{width:min(880px,94vw);max-height:94dvh;padding:clamp(24px,5vw,56px);text-align:center;border-color:#438b7a;background:radial-gradient(ellipse at top,#10302a,#091218 76%);box-shadow:0 24px 110px #000a;overflow:auto}
 #companySpotlight::backdrop{background:#03080ef2;backdrop-filter:blur(12px)}
 #companySpotlight h2{font:700 clamp(22px,3.8vw,40px)/1.15 Space;margin:18px auto;color:var(--mint);overflow-wrap:anywhere}
-#spotText{font:600 clamp(24px,min(4.6vw,6.4vh),46px)/1.21 system-ui;letter-spacing:-.025em;color:#f5f8fa;margin:24px auto;max-width:34ch;text-wrap:balance}
 #spotQuote,#forwardScore{font:500 15px/1.5 system-ui;color:#bcd4d5}
 #spotSource{display:block;color:var(--muted);margin-top:6px}
 #spotContinue{margin:24px auto 0;padding:0 32px;font-size:18px}
-#spotContinue[hidden]{display:none}
 #spotContinue:focus-visible{outline:2px solid white;outline-offset:4px}
 #chooser #resumeReverse[hidden],#chooser #weeklyStart[hidden]{display:none}
 #chooser #resumeReverse,#chooser #weeklyStart{color:var(--mint);justify-content:center;font-size:16px}
+.stockSummaries{margin-top:16px;text-align:left;color:#c4d4dd;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+.stockSummaries summary{cursor:pointer;color:var(--mint);font-weight:650;padding:12px 0}
+.stockSummaries>div{border-top:1px solid var(--line);padding:14px 0}
+.stockSummaries strong{display:block;color:#f5f8fa;margin-bottom:4px}

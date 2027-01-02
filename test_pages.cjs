@@ -166,35 +166,36 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  assert.equal(reverse(ongoing.items[0].ticker,ongoing.items[0].ticker).mastery,1)
  assert.equal((await api.load()).ticker,ongoing.ticker)
  assert.equal((await api.load()).mastery,1)
- // The timer unlocks Continue without advancing the quiz.
- let unlock
+ // Immediate manual advance, with company summaries only on results.
  const button=select('#spotContinue')
  button.focus=()=>{}
  const spotlightPanel=select('#companySpotlight')
  spotlightPanel.showModal=()=>{spotlightPanel.open=true}
  spotlightPanel.close=()=>{spotlightPanel.open=false}
- const reveal={setTimeout(fn,delay){assert.equal(delay,10000);unlock=fn},profiles:json('summaries.json'),$:select,readQuestion(){}}
- vm.runInNewContext(app.slice(app.indexOf('function spotlight'),app.indexOf('function addProfile')),reveal)
+ const reveal={profiles:json('summaries.json'),$:select,readQuestion(){}}
+ vm.runInNewContext(app.slice(app.indexOf('function spotlight'),app.indexOf('function stats(')),reveal)
  for(const ok of [true,false]){
   let advanced=false
   const shown=reveal.spotlight({ticker:first,name:catalog[first][0],ok}).then(()=>{advanced=true})
   assert.equal(spotlightPanel.open,true)
-  assert.equal(select('#spotText').textContent,reveal.profiles[first])
+  assert.equal(controls['#spotText'],undefined)
   let prevented=false
   spotlightPanel.oncancel({preventDefault(){prevented=true}})
   await Promise.resolve()
   assert(prevented&&!advanced)
-  assert(button.hidden&&button.disabled)
-  button.onclick()
-  assert(spotlightPanel.open)
-  unlock()
-  await Promise.resolve()
   assert(!button.hidden&&!button.disabled)
   assert(spotlightPanel.open&&!advanced)
   button.onclick()
   await shown
   assert(advanced&&!spotlightPanel.open)
  }
+ const element=()=>({children:[],append(...nodes){this.children.push(...nodes)}})
+ reveal.document={createElement:element}
+ const result=element()
+ reveal.addSummaries(result,s.items.map(r=>[r.ticker,r.name]))
+ const [title,...rows]=result.children[0].children
+ assert.equal(title.textContent,'Company summaries · '+s.items.length)
+ assert.deepEqual(rows.map(r=>r.children[1]),Array.from(s.items,r=>reveal.profiles[r.ticker]))
  const deckContext={localStorage}
  vm.runInNewContext(app.slice(app.indexOf('function saturday'),app.indexOf('async function startMastery')),deckContext)
  const {saturday,reverseDeck,weeklyPending}=deckContext

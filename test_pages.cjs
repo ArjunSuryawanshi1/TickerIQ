@@ -173,7 +173,7 @@ vm.runInNewContext(fs.readFileSync('dist/browser.js','utf8'),{window,localStorag
  const spotlightPanel=select('#companySpotlight')
  spotlightPanel.showModal=()=>{spotlightPanel.open=true}
  spotlightPanel.close=()=>{spotlightPanel.open=false}
- const reveal={setTimeout(fn,delay){assert.equal(delay,5000);unlock=fn},profiles:json('summaries.json'),$:select,readQuestion(){}}
+ const reveal={setTimeout(fn,delay){assert.equal(delay,10000);unlock=fn},profiles:json('summaries.json'),$:select,readQuestion(){}}
  vm.runInNewContext(app.slice(app.indexOf('function spotlight'),app.indexOf('function addProfile')),reveal)
  for(const ok of [true,false]){
   let advanced=false
